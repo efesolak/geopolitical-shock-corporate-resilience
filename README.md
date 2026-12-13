@@ -14,7 +14,7 @@
 
 **GeoFin Resilience Engine** bridges **Geopolitical Econometrics**, **10-Year Corporate Financial Statement Analysis (BIST IFRS/TMS 29 & US GAAP SEC XBRL)**, and an **Interactive Boardroom Stress-Test Simulator**.
 
-### Audited Technical Highlights (v2.0)
+### Technical & Methodological Highlights (v2.0)
 1. **Threats (`GPRT`) vs. Actual Conflicts (`GPRA`) Decomposition:** Uses Caldara & Iacoviello's (2022, updated 2026) Geopolitical Risk Index—including the Turkey country series (`GPRC_TUR`)—to isolate *uncertainty buildup* from *armed conflict / chokepoint shocks*.
 2. **Paired BIST vs. US Competitor Universe:** Benchmarks 8 flagship Borsa İstanbul firms directly against 8 US SEC peers across **Defense**, **Civil Aviation**, **Energy & Refining**, and **Export Industrials**.
 3. **Six Verified Shocks (2018–2026):** *2018 TR-US Sanctions*, *2022 Russia-Ukraine War*, *2023 Middle East Conflict*, *2024 Red Sea Strikes*, *April 2025 US Reciprocal Tariffs (EO 14257)*, and *March 2026 Iran War & Strait of Hormuz Crisis*.
