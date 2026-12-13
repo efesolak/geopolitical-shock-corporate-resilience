@@ -1,0 +1,201 @@
+{
+  "M1_Baseline_EBITDA": {
+    "model_name": "M1_Baseline_EBITDA",
+    "dep_var": "ebitda_margin",
+    "n_obs": 669,
+    "n_firms": 16,
+    "r2_within": 0.07250431418635106,
+    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "params": {
+      "gpr_z": 0.6801898075710242,
+      "brent_chg_10": 0.017012135840441565,
+      "vix_z": -1.570079319646928,
+      "tms29_regime": -7.820549348073329
+    },
+    "std_errors": {
+      "gpr_z": 0.4432072530720821,
+      "brent_chg_10": 0.1948579015536621,
+      "vix_z": 0.5023302876282201,
+      "tms29_regime": 1.6594201131783994
+    },
+    "pvalues": {
+      "gpr_z": 0.12534506731691583,
+      "brent_chg_10": 0.9304557373985568,
+      "vix_z": 0.0018536774263077955,
+      "tms29_regime": 2.9910288686404915e-06
+    }
+  },
+  "M2_Threats_vs_Acts": {
+    "model_name": "M2_Threats_vs_Acts",
+    "dep_var": "ebitda_margin",
+    "n_obs": 669,
+    "n_firms": 16,
+    "r2_within": 0.09461445000250068,
+    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "params": {
+      "gprt_z": 1.45698977305287,
+      "gpra_z": -0.3270439248961365,
+      "gprc_tur_x_bist": -1.846660409648855,
+      "brent_chg_10": -0.15443806378066477,
+      "vix_z": -1.8981388361349307,
+      "tms29_regime": -7.744048077298501
+    },
+    "std_errors": {
+      "gprt_z": 0.4528842768757379,
+      "gpra_z": 0.648391376750069,
+      "gprc_tur_x_bist": 0.7295021481992275,
+      "brent_chg_10": 0.21491073694369703,
+      "vix_z": 0.5930127269194956,
+      "tms29_regime": 1.7553665851253697
+    },
+    "pvalues": {
+      "gprt_z": 0.0013593654822203567,
+      "gpra_z": 0.6141571209794046,
+      "gprc_tur_x_bist": 0.011596555521215404,
+      "brent_chg_10": 0.4726376437371527,
+      "vix_z": 0.0014373394950194774,
+      "tms29_regime": 1.2015472650742183e-05
+    }
+  },
+  "M3_BalanceSheet_Shield": {
+    "model_name": "M3_BalanceSheet_Shield",
+    "dep_var": "ebitda_margin",
+    "n_obs": 603,
+    "n_firms": 16,
+    "r2_within": 0.0616056505825876,
+    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "params": {
+      "gprt_z": 0.25661559484294005,
+      "gpra_z": 0.863026514771113,
+      "net_debt_to_ebitda_lag1": 0.057025089878655684,
+      "cash_ratio_lag1": 0.5437424818572356,
+      "gpr_x_lev": -0.033839124576915375,
+      "gpr_x_cash": 0.1369123174756275,
+      "gpr_x_export": -1.0544713485744062,
+      "brent_chg_10": 0.2152826183885499,
+      "tms29_regime": -7.920636354506851
+    },
+    "std_errors": {
+      "gprt_z": 0.8149344909220613,
+      "gpra_z": 0.9093337895655142,
+      "net_debt_to_ebitda_lag1": 0.23881819289796086,
+      "cash_ratio_lag1": 2.775760431187947,
+      "gpr_x_lev": 0.2719155136047856,
+      "gpr_x_cash": 2.1761381553873487,
+      "gpr_x_export": 1.8262022978512582,
+      "brent_chg_10": 0.39972403640539106,
+      "tms29_regime": 1.7561147120246936
+    },
+    "pvalues": {
+      "gprt_z": 0.7529580031239373,
+      "gpra_z": 0.3429788061785038,
+      "net_debt_to_ebitda_lag1": 0.8113605494985886,
+      "cash_ratio_lag1": 0.844765458435231,
+      "gpr_x_lev": 0.9010044694807351,
+      "gpr_x_cash": 0.949855726551954,
+      "gpr_x_export": 0.5638859273156228,
+      "brent_chg_10": 0.5903853416982964,
+      "tms29_regime": 7.842327261244482e-06
+    }
+  },
+  "M4_ROIC_Shield": {
+    "model_name": "M4_ROIC_Shield",
+    "dep_var": "roic",
+    "n_obs": 608,
+    "n_firms": 16,
+    "r2_within": 0.1170842490922962,
+    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "params": {
+      "gprt_z": 1.906489502033501,
+      "gpra_z": 0.5419284944254785,
+      "net_debt_to_ebitda_lag1": -0.8794207031038827,
+      "cash_ratio_lag1": 9.49833868781395,
+      "gpr_x_lev": -0.6884594679906436,
+      "gpr_x_cash": 5.601248244986244,
+      "brent_chg_10": -0.8937756363424953,
+      "tms29_regime": -27.19063839396147
+    },
+    "std_errors": {
+      "gprt_z": 1.4887721404849672,
+      "gpra_z": 1.811037881657988,
+      "net_debt_to_ebitda_lag1": 0.39551366465271043,
+      "cash_ratio_lag1": 4.641291153733669,
+      "gpr_x_lev": 0.34298043427328756,
+      "gpr_x_cash": 3.167450880786084,
+      "brent_chg_10": 0.7703919761384644,
+      "tms29_regime": 5.359643909540729
+    },
+    "pvalues": {
+      "gprt_z": 0.20085013001071567,
+      "gpra_z": 0.7648661205000004,
+      "net_debt_to_ebitda_lag1": 0.026564600074942723,
+      "cash_ratio_lag1": 0.0411557346956385,
+      "gpr_x_lev": 0.04517959692896436,
+      "gpr_x_cash": 0.07751985202537122,
+      "brent_chg_10": 0.24645895466692205,
+      "tms29_regime": 5.262742092848692e-07
+    }
+  },
+  "M5_US_Governance_NLP": {
+    "model_name": "M5_US_Governance_NLP",
+    "dep_var": "roic",
+    "n_obs": 246,
+    "n_firms": 8,
+    "r2_within": 0.18664765028513264,
+    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "params": {
+      "gprt_z": -0.4120783843016869,
+      "gpra_z": 1.4508806924980127,
+      "net_debt_to_ebitda_lag1": -0.5069720322675811,
+      "cash_ratio_lag1": -24.108859187063818,
+      "gpr_x_gov": 0.10395741224885052,
+      "brent_chg_10": -0.7223702837603648
+    },
+    "std_errors": {
+      "gprt_z": 1.4411884205920948,
+      "gpra_z": 1.2997251459069996,
+      "net_debt_to_ebitda_lag1": 0.3757287736342627,
+      "cash_ratio_lag1": 7.23173671573934,
+      "gpr_x_gov": 0.357040056689536,
+      "brent_chg_10": 0.6844812263422769
+    },
+    "pvalues": {
+      "gprt_z": 0.7751872048935263,
+      "gpra_z": 0.26544938722094175,
+      "net_debt_to_ebitda_lag1": 0.1785549092038678,
+      "cash_ratio_lag1": 0.0009972511285313037,
+      "gpr_x_gov": 0.771185605562964,
+      "brent_chg_10": 0.2923610344290434
+    }
+  },
+  "sector_elasticities": {
+    "Defense": {
+      "gprt_z": -0.06584030321017768,
+      "gpra_z": -3.6939887229377075,
+      "brent_chg_10": 0.9205502547376099,
+      "gpr_x_lev": 0.37124549830867726,
+      "gpr_x_cash": 8.34668038328931
+    },
+    "Aviation": {
+      "gprt_z": -1.9601229853971611,
+      "gpra_z": 0.3150636232885311,
+      "brent_chg_10": -0.7712346377136989,
+      "gpr_x_lev": -0.4302354909992129,
+      "gpr_x_cash": 6.357567059309421
+    },
+    "Energy": {
+      "gprt_z": 0.7268236864071212,
+      "gpra_z": 0.08197752788655738,
+      "brent_chg_10": 0.19764775102057458,
+      "gpr_x_lev": 0.28941903702603367,
+      "gpr_x_cash": -3.481051172143026
+    },
+    "Industrials": {
+      "gprt_z": 1.9484960875187542,
+      "gpra_z": -2.554257972009783,
+      "brent_chg_10": 1.2183653354283073,
+      "gpr_x_lev": 1.0343267951993569,
+      "gpr_x_cash": -1.9354876517701773
+    }
+  }
+}
