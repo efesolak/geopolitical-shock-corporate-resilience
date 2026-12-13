@@ -1,20 +1,22 @@
 """
 GeoFin Resilience Engine v2.1 — Fast ~60-Second Live Data Upgrade
-Reuses already-downloaded macro data, daily prices, and 15-minute SEC 10-K NLP scores!
+Reuses already-downloaded macro data, daily prices, and SEC 10-K NLP scores,
+then recomputes strict 4Q TTM metrics, event study with BH/Bonferroni, M1-M5 regressions,
+data quality audits, live_run_summary.md, and all 5 300-DPI charts.
 """
 
 from __future__ import annotations
 
 import logging
-import pandas as pd
 
 import config
 from src.io_utils import load_df
 from src.fetch_financials import build_financial_panel
-from src.financial_metrics import compute_resilience_metrics
+from src.financial_metrics import compute_resilience_metrics, build_data_quality_audit
 from src.event_study import run_event_study
 from src.panel_econometrics import run_panel_regressions
 from src.visualizations import generate_all_charts
+from run_all import write_run_summary
 
 logging.basicConfig(
     level=logging.INFO,
@@ -31,32 +33,24 @@ def main() -> None:
 
     raw_panel = build_financial_panel(macro_q, reuse_cached_nlp=True)
 
-    logger.info("[Step 1/4] Re-computing resilience metrics for all 16 firms...")
-    panel = compute_resilience_metrics(raw_panel)
-
-    audit = panel.groupby(["market", "sector", "ticker"], as_index=False).agg(
-        total_quarters=("quarter", "count"),
-        valid_ebitda=("ebitda_margin", lambda s: int(s.notna().sum())),
-        valid_roic=("roic", lambda s: int(s.notna().sum())),
-        avg_ebitda_pct=("ebitda_margin", "mean"),
-        avg_lev=("net_debt_to_ebitda", "mean"),
-    ).round(2)
-    audit.to_csv(config.OUTPUTS_DIR / "company_coverage_audit.csv", index=False)
+    logger.info("[Step 1/4] Re-computing resilience metrics (strict 4Q TTM) for all 16 firms...")
+    panel = compute_resilience_metrics(raw_panel, save=True)
+    coverage, _ = build_data_quality_audit(panel, save=True)
     print("\n=== 16-COMPANY DATA COVERAGE AUDIT ===")
-    print(audit.to_string(index=False))
+    print(coverage.to_string(index=False))
     print("======================================\n")
 
-    logger.info("[Step 2/4] Re-running Holiday-Aligned Event Study...")
-    event_panel, _ = run_event_study(prices)
+    logger.info("[Step 2/4] Re-running Holiday-Aligned Event Study + Multiple-Testing Corrections...")
+    event_panel, _ = run_event_study(prices, save=True)
 
-    logger.info("[Step 3/4] Re-estimating M1–M5 Panel Fixed Effects & Sector Models...")
-    reg_results = run_panel_regressions(panel)
+    logger.info("[Step 3/4] Re-estimating M1–M5 Panel Fixed Effects & Robustness Diagnostics...")
+    reg_results = run_panel_regressions(panel, save=True)
 
     logger.info("[Step 4/4] Re-generating all 5 300-DPI charts in visuals/ ...")
-    generate_all_charts(macro_q, panel, event_panel, reg_results, out_dir=config.VISUALS_DIR, is_demo=False)
+    saved_charts = generate_all_charts(macro_q, panel, event_panel, reg_results, out_dir=config.VISUALS_DIR, is_demo=False)
+    write_run_summary(panel, event_panel, reg_results, saved_charts, config.VISUALS_DIR, is_demo=False)
 
     logger.info("=== v2.1 UPGRADE COMPLETED SUCCESSFULLY! ===")
-    logger.info("Check outputs/company_coverage_audit.csv and outputs/regression_results.md")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,14 @@
 """
-MacKinlay (1997) Market Model Event Study Engine (v2.0 Holiday-Aligned)
+MacKinlay (1997) Market Model Event Study Engine (v2.1 — Holiday-Aligned + Multiple Testing)
 Measures short-horizon abnormal market pricing [-5, +20 trading days] across 6 verified
 geopolitical & geo-economic shocks (2018–2026) for 8 BIST vs. 8 US/Global peers.
 
-Key v2.0 Fix:
-  BIST (Istanbul) and NYSE/NASDAQ (US) have different national holiday calendars.
-  Each stock is paired and aligned ONLY against its own local market benchmark trading days
-  BEFORE computing log returns, eliminating artificial post-holiday return drops.
+v2.1 Upgrades:
+  - Pre-shock anticipation window CAR[-5, -1] to test market front-running / leakage.
+  - Multiple-testing corrections across sector-market and event-level tests:
+    Benjamini–Hochberg False Discovery Rate (FDR q-values) and Bonferroni-adjusted p-values.
+  - Per-event summary export (`outputs/event_study_by_event_summary.csv`).
+  - Optional `save=False` mode so unit tests never mutate live empirical outputs.
 """
 
 from __future__ import annotations
@@ -22,10 +24,46 @@ from src.io_utils import save_df
 logger = logging.getLogger(__name__)
 
 
+def benjamini_hochberg(pvals: pd.Series) -> pd.Series:
+    """Compute Benjamini–Hochberg FDR-adjusted q-values, preserving NaNs."""
+    arr = pvals.to_numpy(dtype=float)
+    out = np.full_like(arr, np.nan, dtype=float)
+    valid_mask = np.isfinite(arr)
+    m = int(valid_mask.sum())
+    if m == 0:
+        return pd.Series(out, index=pvals.index)
+
+    valid_p = arr[valid_mask]
+    order = np.argsort(valid_p)
+    ranked_p = valid_p[order]
+    ranks = np.arange(1, m + 1, dtype=float)
+    raw_q = ranked_p * (m / ranks)
+    # Enforce monotonicity from largest to smallest rank
+    adj_q = np.minimum.accumulate(raw_q[::-1])[::-1]
+    adj_q = np.clip(adj_q, 0.0, 1.0)
+
+    restored = np.empty(m, dtype=float)
+    restored[order] = adj_q
+    out[valid_mask] = restored
+    return pd.Series(out, index=pvals.index)
+
+
+def bonferroni_adjust(pvals: pd.Series) -> pd.Series:
+    """Compute Bonferroni family-wise error adjusted p-values, preserving NaNs."""
+    arr = pvals.to_numpy(dtype=float)
+    valid_mask = np.isfinite(arr)
+    m = int(valid_mask.sum())
+    if m == 0:
+        return pd.Series(np.full_like(arr, np.nan), index=pvals.index)
+    out = np.where(valid_mask, np.clip(arr * m, 0.0, 1.0), np.nan)
+    return pd.Series(out, index=pvals.index)
+
+
 def run_event_study(
     prices: pd.DataFrame,
     est_window: tuple[int, int] = (-150, -30),
     event_window: tuple[int, int] = (-5, 20),
+    save: bool = True,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Compute daily AR and CAR for every company across all configured shock events."""
     prices = prices.sort_index()
@@ -110,33 +148,45 @@ def run_event_study(
             "name": meta["name"],
             "market": meta["market"],
             "sector": meta["sector"],
+            "car_m5_m1": _window_car(grp, -5, -1),
             "car_m1_p5": _window_car(grp, -1, 5),
             "car_0_p10": _window_car(grp, 0, 10),
             "car_0_p20": _window_car(grp, 0, 20),
         })
     firm_ev_df = pd.DataFrame(firm_ev)
 
-    summary_rows = []
-    for (sector, market), grp in firm_ev_df.groupby(["sector", "market"]):
-        vals_5 = grp["car_m1_p5"].dropna()
-        vals_20 = grp["car_0_p20"].dropna()
-        t5, p5 = stats.ttest_1samp(vals_5, 0.0) if len(vals_5) > 2 else (np.nan, np.nan)
-        t20, p20 = stats.ttest_1samp(vals_20, 0.0) if len(vals_20) > 2 else (np.nan, np.nan)
-        summary_rows.append({
-            "sector": sector,
-            "market": market,
-            "n_firm_events": len(grp),
-            "mean_car_m1_p5": float(vals_5.mean()),
-            "tstat_m1_p5": float(t5) if np.isfinite(t5) else np.nan,
-            "pval_m1_p5": float(p5) if np.isfinite(p5) else np.nan,
-            "mean_car_0_p20": float(vals_20.mean()),
-            "tstat_0_p20": float(t20) if np.isfinite(t20) else np.nan,
-            "pval_0_p20": float(p20) if np.isfinite(p20) else np.nan,
-        })
-    event_summary = pd.DataFrame(summary_rows)
+    def _summarize_group(df_in: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
+        out_rows = []
+        for keys, grp in df_in.groupby(group_cols):
+            if not isinstance(keys, tuple):
+                keys = (keys,)
+            row = dict(zip(group_cols, keys))
+            row["n_firm_events"] = int(len(grp))
+            for win in ("car_m5_m1", "car_m1_p5", "car_0_p20"):
+                vals = grp[win].dropna()
+                t_val, p_val = stats.ttest_1samp(vals, 0.0) if len(vals) > 2 else (np.nan, np.nan)
+                suffix = win.replace("car_", "")
+                row[f"mean_car_{suffix}"] = float(vals.mean()) if len(vals) else np.nan
+                row[f"tstat_{suffix}"] = float(t_val) if np.isfinite(t_val) else np.nan
+                row[f"pval_{suffix}"] = float(p_val) if np.isfinite(p_val) else np.nan
+            out_rows.append(row)
+        out_df = pd.DataFrame(out_rows)
+        for suffix in ("m5_m1", "m1_p5", "0_p20"):
+            pcol = f"pval_{suffix}"
+            if pcol in out_df.columns:
+                out_df[f"qval_bh_{suffix}"] = benjamini_hochberg(out_df[pcol])
+                out_df[f"pval_bonf_{suffix}"] = bonferroni_adjust(out_df[pcol])
+        return out_df
 
-    save_df(event_panel, config.DATA_PROCESSED, "event_study_panel", index=False)
-    firm_ev_df.to_csv(config.OUTPUTS_DIR / "event_study_firm_cars.csv", index=False)
-    event_summary.to_csv(config.OUTPUTS_DIR / "event_study_sector_summary.csv", index=False)
-    logger.info("Saved event study results (%d firm-event-day rows)", len(event_panel))
+    event_summary = _summarize_group(firm_ev_df, ["sector", "market"])
+    by_event_summary = _summarize_group(firm_ev_df, ["event_id", "event_label", "sector"])
+
+    if save:
+        config.OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+        save_df(event_panel, config.DATA_PROCESSED, "event_study_panel", index=False)
+        firm_ev_df.to_csv(config.OUTPUTS_DIR / "event_study_firm_cars.csv", index=False)
+        event_summary.to_csv(config.OUTPUTS_DIR / "event_study_sector_summary.csv", index=False)
+        by_event_summary.to_csv(config.OUTPUTS_DIR / "event_study_by_event_summary.csv", index=False)
+        logger.info("Saved event study results + BH/Bonferroni summaries (%d rows)", len(event_panel))
+
     return event_panel, event_summary

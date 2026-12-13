@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine (v2.0) — Central Configuration
+GeoFin Resilience Engine (v2.1) — Central Configuration
 Geopolitical Shocks, Corporate Balance Sheet Resilience & C-Suite Strategy (2016–2026)
 """
 
@@ -129,6 +129,11 @@ RISK_LEXICON = {
 
 # TMS 29 (IAS 29) Hyperinflation Accounting Regime start for BIST financials (KGK mandate >= 31 Dec 2023)
 TMS29_START_PERIOD = "2023Q4"
+
+# Cross-country comparability conventions for corporate finance ratios:
+# Standardized 25% marginal corporate tax rate avoids quarterly deferred-tax & TMS 29 ETR distortions.
+STANDARD_TAX_RATE = 0.25
+QUARTER_DAYS_CONVENTION = 90.0
 
 # Economist / McKinsey Publication Color Palette
 PALETTE = {

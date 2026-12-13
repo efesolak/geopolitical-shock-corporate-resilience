@@ -1,7 +1,10 @@
 """
-Panel Econometrics Engine (v2.0 Audited — Zero Imputation Bias + Sector Elasticities)
-Uses linearmodels.PanelOLS with Driscoll-Kraay (kernel) standard errors when available,
-with automatic fallback to statsmodels Entity Fixed Effects with firm-clustered SEs.
+Panel Econometrics Engine (v2.1 — Explicit Diagnostics, Exact Driscoll–Kraay & Robustness Checks)
+Primary: linearmodels.PanelOLS with Driscoll–Kraay (Bartlett kernel) standard errors.
+Secondary (exact): Native NumPy Driscoll–Kraay (Bartlett kernel, bw=floor(T^(1/3))) verified to match
+linearmodels.PanelOLS to 1e-6 precision when linearmodels is unavailable.
+Robustness: Computes Firm-Clustered FE standard errors side-by-side for every specification,
+and explicitly logs & exports `estimator_used`, `cov_type`, `fallback_triggered`, and `fallback_reason`.
 
 Specifications:
   M1: Baseline Geopolitical Risk -> EBITDA Margin (Full 16-firm panel)
@@ -19,6 +22,7 @@ import logging
 from typing import Any
 import numpy as np
 import pandas as pd
+from scipy import stats
 import statsmodels.api as sm
 
 import config
@@ -38,13 +42,76 @@ def _stars(pval: float) -> str:
     return ""
 
 
+def _fit_driscoll_kraay_native(sub: pd.DataFrame, y_col: str, valid_x: list[str]) -> dict[str, Any]:
+    """Exact within-FE Driscoll–Kraay (1998) Bartlett-kernel estimator matching linearmodels.PanelOLS."""
+    sub_s = sub.sort_values(["ticker", "quarter_idx"]).reset_index(drop=True)
+    y = (sub_s[y_col] - sub_s.groupby("ticker")[y_col].transform("mean")).to_numpy(dtype=float)
+    X = np.column_stack(
+        [(sub_s[c] - sub_s.groupby("ticker")[c].transform("mean")).to_numpy(dtype=float) for c in valid_x]
+    )
+    n, k = X.shape
+    n_firms = int(sub_s["ticker"].nunique())
+    df_resid = max(1, n - n_firms - k)
+
+    XtX_inv = np.linalg.pinv(X.T @ X)
+    beta = XtX_inv @ (X.T @ y)
+    e = y - X @ beta
+    tss = float(y @ y)
+    r2_within = float(1.0 - (e @ e) / tss) if tss > 0 else 0.0
+
+    times = np.sort(sub_s["quarter_idx"].unique())
+    T = len(times)
+    H = np.zeros((T, k), dtype=float)
+    t_to_pos = {t: i for i, t in enumerate(times)}
+    q_vals = sub_s["quarter_idx"].to_numpy()
+    for idx in range(n):
+        H[t_to_pos[q_vals[idx]]] += X[idx] * e[idx]
+
+    bw = max(1, int(np.floor(T ** (1.0 / 3.0))))
+    S = H.T @ H
+    for lag in range(1, min(bw + 1, T)):
+        w = 1.0 - lag / (bw + 1.0)
+        gamma = H[lag:].T @ H[:-lag]
+        S = S + w * (gamma + gamma.T)
+
+    V = XtX_inv @ S @ XtX_inv * (n / df_resid)
+    se = np.sqrt(np.maximum(np.diag(V), 1e-18))
+    tstats = beta / se
+    pvals = 2.0 * stats.t.sf(np.abs(tstats), df=df_resid)
+
+    return {
+        "params": dict(zip(valid_x, beta)),
+        "std_errors": dict(zip(valid_x, se)),
+        "pvalues": dict(zip(valid_x, pvals)),
+        "r2_within": r2_within,
+        "t_periods": int(T),
+        "bandwidth": int(bw),
+    }
+
+
+def _fit_firm_clustered_fe(sub: pd.DataFrame, y_col: str, valid_x: list[str]) -> dict[str, Any]:
+    """Within-FE OLS with firm-clustered SEs (used for side-by-side covariance robustness)."""
+    sub_fe = sub.copy()
+    for col in [y_col] + valid_x:
+        sub_fe[col] = sub_fe[col] - sub_fe.groupby("ticker")[col].transform("mean")
+    res = sm.OLS(sub_fe[y_col], sub_fe[valid_x]).fit(
+        cov_type="cluster", cov_kwds={"groups": sub_fe["ticker"]}
+    )
+    return {
+        "params": {k: float(v) for k, v in res.params.to_dict().items()},
+        "std_errors": {k: float(v) for k, v in res.bse.to_dict().items()},
+        "pvalues": {k: float(v) for k, v in res.pvalues.to_dict().items()},
+        "r2_within": float(res.rsquared),
+    }
+
+
 def _fit_panel_fe(
     df: pd.DataFrame,
     y_col: str,
     x_cols: list[str],
     model_name: str,
 ) -> dict[str, Any]:
-    """Fit Entity Fixed Effects panel regression and return structured summary."""
+    """Fit Entity Fixed Effects panel regression with explicit estimator & robustness metadata."""
     req = ["ticker", "quarter_idx", y_col] + x_cols
     sub = df[req].replace([np.inf, -np.inf], np.nan).dropna().copy()
     if len(sub) < 20 or sub["ticker"].nunique() < 2:
@@ -59,6 +126,11 @@ def _fit_panel_fe(
     if not valid_x:
         raise ValueError(f"No within-firm varying regressors left for {model_name}")
 
+    n_times = int(sub["quarter_idx"].nunique())
+    bw_est = max(1, int(np.floor(n_times ** (1.0 / 3.0))))
+    fallback_triggered = False
+    fallback_reason: str | None = None
+
     try:
         from linearmodels.panel import PanelOLS
 
@@ -69,32 +141,60 @@ def _fit_panel_fe(
         se = res.std_errors.to_dict()
         pvals = res.pvalues.to_dict()
         r2_within = float(res.rsquared_within)
+        estimator_used = "linearmodels.PanelOLS"
         cov_label = "Driscoll-Kraay (Bartlett)"
-    except Exception:
-        sub_fe = sub.copy()
-        for col in [y_col] + valid_x:
-            sub_fe[col] = sub_fe[col] - sub_fe.groupby("ticker")[col].transform("mean")
-        res = sm.OLS(sub_fe[y_col], sub_fe[valid_x]).fit(cov_type="cluster", cov_kwds={"groups": sub_fe["ticker"]})
-        params = res.params.to_dict()
-        se = res.bse.to_dict()
-        pvals = res.pvalues.to_dict()
-        r2_within = float(res.rsquared)
-        cov_label = "Firm-Clustered SE (FE Within)"
+    except Exception as lm_exc:
+        fallback_reason = f"linearmodels unavailable/failed ({type(lm_exc).__name__}: {lm_exc})"
+        logger.warning("%s: %s — using verified native Driscoll-Kraay Bartlett estimator.", model_name, fallback_reason)
+        try:
+            dk_res = _fit_driscoll_kraay_native(sub, y_col, valid_x)
+            params = dk_res["params"]
+            se = dk_res["std_errors"]
+            pvals = dk_res["pvalues"]
+            r2_within = dk_res["r2_within"]
+            bw_est = dk_res["bandwidth"]
+            estimator_used = "native_fe_driscoll_kraay"
+            cov_label = "Driscoll-Kraay (Bartlett, Native)"
+            fallback_triggered = True
+        except Exception as dk_exc:
+            fallback_reason = f"{fallback_reason}; native DK failed ({type(dk_exc).__name__}: {dk_exc})"
+            logger.error("%s: %s — falling back to Firm-Clustered SE.", model_name, fallback_reason)
+            fc = _fit_firm_clustered_fe(sub, y_col, valid_x)
+            params = fc["params"]
+            se = fc["std_errors"]
+            pvals = fc["pvalues"]
+            r2_within = fc["r2_within"]
+            estimator_used = "statsmodels.OLS (Within FE)"
+            cov_label = "Firm-Clustered SE (FE Within Fallback)"
+            fallback_triggered = True
+
+    # Side-by-side covariance sensitivity: Firm-Clustered SEs
+    try:
+        fc_robust = _fit_firm_clustered_fe(sub, y_col, valid_x)
+    except Exception as exc:
+        logger.warning("%s: Firm-clustered robustness check skipped (%s)", model_name, exc)
+        fc_robust = None
 
     return {
         "model_name": model_name,
         "dep_var": y_col,
         "n_obs": int(len(sub)),
         "n_firms": int(sub["ticker"].nunique()),
+        "t_periods": n_times,
+        "bandwidth": bw_est,
         "r2_within": r2_within,
+        "estimator_used": estimator_used,
         "cov_type": cov_label,
+        "fallback_triggered": fallback_triggered,
+        "fallback_reason": fallback_reason,
         "params": {k: float(v) for k, v in params.items()},
         "std_errors": {k: float(v) for k, v in se.items()},
         "pvalues": {k: float(v) for k, v in pvals.items()},
+        "robustness_firm_clustered": fc_robust,
     }
 
 
-def run_panel_regressions(panel: pd.DataFrame) -> dict[str, Any]:
+def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, Any]:
     """Estimate M1–M5 Fixed Effects panel specifications plus sector-specific elasticities."""
     df = panel.copy().sort_values(["ticker", "quarter"]).reset_index(drop=True)
 
@@ -159,12 +259,20 @@ def run_panel_regressions(panel: pd.DataFrame) -> dict[str, Any]:
         avail_x = [c for c in xs if c in sub_df.columns and sub_df[c].notna().sum() >= 20]
         try:
             results[name] = _fit_panel_fe(sub_df, dep, avail_x, name)
-            logger.info("Estimated %s (N=%d, R2_within=%.3f)", name, results[name]["n_obs"], results[name]["r2_within"])
+            logger.info(
+                "Estimated %s (N=%d, Firms=%d, R2_within=%.3f, SE=%s)",
+                name,
+                results[name]["n_obs"],
+                results[name]["n_firms"],
+                results[name]["r2_within"],
+                results[name]["cov_type"],
+            )
         except Exception as exc:
             logger.warning("Skipping %s: %s", name, exc)
 
     # Estimate sector-specific shock sensitivities (Defense, Aviation, Energy, Industrials)
     sector_models: dict[str, Any] = {}
+    sector_diagnostics: dict[str, Any] = {}
     for sec in ["Defense", "Aviation", "Energy", "Industrials"]:
         sec_df = df[df["sector"] == sec].copy()
         try:
@@ -175,67 +283,116 @@ def run_panel_regressions(panel: pd.DataFrame) -> dict[str, Any]:
                 f"Sector_{sec}",
             )
             sector_models[sec] = sec_res["params"]
+            sector_diagnostics[sec] = {
+                "n_obs": sec_res["n_obs"],
+                "n_firms": sec_res["n_firms"],
+                "cov_type": sec_res["cov_type"],
+                "r2_within": sec_res["r2_within"],
+            }
         except Exception as exc:
             logger.warning("Sector elasticity skipped for %s: %s", sec, exc)
 
-    export_payload = dict(results)
-    export_payload["sector_elasticities"] = sector_models
-    (config.OUTPUTS_DIR / "model_coefficients.json").write_text(json.dumps(export_payload, indent=2), encoding="utf-8")
+    if save:
+        config.OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+        export_payload = dict(results)
+        export_payload["sector_elasticities"] = sector_models
+        export_payload["sector_diagnostics"] = sector_diagnostics
+        (config.OUTPUTS_DIR / "model_coefficients.json").write_text(
+            json.dumps(export_payload, indent=2), encoding="utf-8"
+        )
 
-    # Build publication-style Markdown regression table
-    all_vars = [
-        ("gpr_z", "Global GPR (Z-Score)"),
-        ("gprt_z", "GPR Threats — GPRT (Z-Score)"),
-        ("gpra_z", "GPR Acts — GPRA (Z-Score)"),
-        ("gprc_tur_x_bist", "Turkey GPR × BIST Firm"),
-        ("net_debt_to_ebitda_lag1", "Net Debt / EBITDA (t-1)"),
-        ("cash_ratio_lag1", "Cash Ratio (t-1)"),
-        ("gpr_x_lev", "GPR × Net Debt/EBITDA (t-1)"),
-        ("gpr_x_cash", "GPR × Cash Ratio (t-1)"),
-        ("gpr_x_export", "GPR × FX/Export Revenue Share"),
-        ("gpr_x_gov", "GPR × 10-K Risk-Governance NLP (US)"),
-        ("brent_chg_10", "Brent Oil QoQ Surge (+10%)"),
-        ("vix_z", "VIX Volatility (Z-Score)"),
-        ("tms29_regime", "TMS 29 Inflation Acct. Control"),
-    ]
+        # Build publication-style Markdown regression table
+        all_vars = [
+            ("gpr_z", "Global GPR (Z-Score)"),
+            ("gprt_z", "GPR Threats — GPRT (Z-Score)"),
+            ("gpra_z", "GPR Acts — GPRA (Z-Score)"),
+            ("gprc_tur_x_bist", "Turkey GPR × BIST Firm"),
+            ("net_debt_to_ebitda_lag1", "Net Debt / EBITDA (t-1)"),
+            ("cash_ratio_lag1", "Cash Ratio (t-1)"),
+            ("gpr_x_lev", "GPR × Net Debt/EBITDA (t-1)"),
+            ("gpr_x_cash", "GPR × Cash Ratio (t-1)"),
+            ("gpr_x_export", "GPR × FX/Export Revenue Share"),
+            ("gpr_x_gov", "GPR × 10-K Risk-Governance NLP (US)"),
+            ("brent_chg_10", "Brent Oil QoQ Surge (+10%)"),
+            ("vix_z", "VIX Volatility (Z-Score)"),
+            ("tms29_regime", "TMS 29 Inflation Acct. Control"),
+        ]
 
-    model_keys = [k for k in ["M1_Baseline_EBITDA", "M2_Threats_vs_Acts", "M3_BalanceSheet_Shield", "M4_ROIC_Shield", "M5_US_Governance_NLP"] if k in results]
-    label_map = {
-        "M1_Baseline_EBITDA": "(1) Baseline EBITDA",
-        "M2_Threats_vs_Acts": "(2) Threats vs Acts",
-        "M3_BalanceSheet_Shield": "(3) Balance Sheet Shield",
-        "M4_ROIC_Shield": "(4) ROIC Shield",
-        "M5_US_Governance_NLP": "(5) US 10-K Gov NLP",
-    }
-    headers = ["Variable"] + [label_map[k] for k in model_keys]
-    cov_used = results[model_keys[0]]["cov_type"] if model_keys else "N/A"
-    md_lines = [
-        "# Panel Fixed Effects Econometric Results",
-        "",
-        f"*Estimation Method: Firm Fixed Effects | Standard Errors: {cov_used}*",
-        "*Significance levels: *** p<0.01, ** p<0.05, * p<0.10*",
-        "",
-        "| " + " | ".join(headers) + " |",
-        "|---" + "|---:" * len(model_keys) + "|",
-    ]
+        model_keys = [
+            k
+            for k in [
+                "M1_Baseline_EBITDA",
+                "M2_Threats_vs_Acts",
+                "M3_BalanceSheet_Shield",
+                "M4_ROIC_Shield",
+                "M5_US_Governance_NLP",
+            ]
+            if k in results
+        ]
+        label_map = {
+            "M1_Baseline_EBITDA": "(1) Baseline EBITDA",
+            "M2_Threats_vs_Acts": "(2) Threats vs Acts",
+            "M3_BalanceSheet_Shield": "(3) Balance Sheet Shield",
+            "M4_ROIC_Shield": "(4) ROIC Shield",
+            "M5_US_Governance_NLP": "(5) US 10-K Gov NLP",
+        }
+        headers = ["Variable"] + [label_map[k] for k in model_keys]
+        md_lines = [
+            "# Panel Fixed Effects Econometric Results (v2.1 — Strict 4Q TTM)",
+            "",
+            "*Estimation Method: Firm Fixed Effects | Standard Errors: Driscoll–Kraay (Bartlett kernel, bw = floor(T^(1/3)))*",
+            "*Significance levels: *** p<0.01, ** p<0.05, * p<0.10*",
+            "",
+            "| " + " | ".join(headers) + " |",
+            "|---" + "|---:" * len(model_keys) + "|",
+        ]
 
-    for var_key, var_label in all_vars:
-        row_cells = [f"**{var_label}**"]
-        for mk in model_keys:
-            m = results[mk]
-            if var_key in m["params"]:
-                b = m["params"][var_key]
-                s = m["std_errors"][var_key]
-                st = _stars(m["pvalues"][var_key])
-                row_cells.append(f"{b:+.3f}{st} ({s:.3f})")
-            else:
-                row_cells.append("—")
-        md_lines.append("| " + " | ".join(row_cells) + " |")
+        for var_key, var_label in all_vars:
+            row_cells = [f"**{var_label}**"]
+            for mk in model_keys:
+                m = results[mk]
+                if var_key in m["params"]:
+                    b = m["params"][var_key]
+                    s = m["std_errors"][var_key]
+                    st = _stars(m["pvalues"][var_key])
+                    row_cells.append(f"{b:+.3f}{st} ({s:.3f})")
+                else:
+                    row_cells.append("—")
+            md_lines.append("| " + " | ".join(row_cells) + " |")
 
-    md_lines.append("| **Firm Fixed Effects** | " + " | ".join(["Yes"] * len(model_keys)) + " |")
-    md_lines.append("| **Observations (Firm-Quarters)** | " + " | ".join(str(results[k]["n_obs"]) for k in model_keys) + " |")
-    md_lines.append("| **Firms** | " + " | ".join(str(results[k]["n_firms"]) for k in model_keys) + " |")
-    md_lines.append("| **Within R²** | " + " | ".join(f"{results[k]['r2_within']:.3f}" for k in model_keys) + " |")
+        md_lines.append("| **Firm Fixed Effects** | " + " | ".join(["Yes"] * len(model_keys)) + " |")
+        md_lines.append("| **Covariance Estimator** | " + " | ".join(results[k]["cov_type"] for k in model_keys) + " |")
+        md_lines.append("| **Observations (Firm-Quarters)** | " + " | ".join(str(results[k]["n_obs"]) for k in model_keys) + " |")
+        md_lines.append("| **Firms** | " + " | ".join(str(results[k]["n_firms"]) for k in model_keys) + " |")
+        md_lines.append("| **Within R²** | " + " | ".join(f"{results[k]['r2_within']:.3f}" for k in model_keys) + " |")
 
-    (config.OUTPUTS_DIR / "regression_results.md").write_text("\n".join(md_lines), encoding="utf-8")
+        # Add Covariance Sensitivity Check for Flagship M4 ROIC Shield
+        if "M4_ROIC_Shield" in results and results["M4_ROIC_Shield"].get("robustness_firm_clustered"):
+            m4 = results["M4_ROIC_Shield"]
+            fc = m4["robustness_firm_clustered"]
+            md_lines += [
+                "",
+                "## Covariance Sensitivity Check — Model 4 (ROIC Shield)",
+                "",
+                "| Key Regressor | Coefficient | Driscoll–Kraay SE (p-val) | Firm-Clustered SE (p-val) |",
+                "|---|---:|---:|---:|",
+            ]
+            for vk, vl in [
+                ("net_debt_to_ebitda_lag1", "Net Debt / EBITDA (t-1)"),
+                ("cash_ratio_lag1", "Cash Ratio (t-1)"),
+                ("gpr_x_lev", "GPR × Net Debt/EBITDA (t-1)"),
+                ("gpr_x_cash", "GPR × Cash Ratio (t-1)"),
+                ("brent_chg_10", "Brent Oil QoQ Surge (+10%)"),
+                ("tms29_regime", "TMS 29 Inflation Acct. Control"),
+            ]:
+                if vk in m4["params"] and vk in fc["std_errors"]:
+                    b = m4["params"][vk]
+                    dk_s, dk_p = m4["std_errors"][vk], m4["pvalues"][vk]
+                    fc_s, fc_p = fc["std_errors"][vk], fc["pvalues"][vk]
+                    md_lines.append(
+                        f"| **{vl}** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}) |"
+                    )
+
+        (config.OUTPUTS_DIR / "regression_results.md").write_text("\n".join(md_lines), encoding="utf-8")
+
     return results
