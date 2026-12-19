@@ -17,7 +17,7 @@
 | `net_debt_to_ebitda` | float | ratio (x) | 1%–99% winsorized `net_debt_to_ebitda_raw` for panel estimation |
 | `net_debt_to_cap`, `debt_to_assets` | float | ratio | Pure stock-based leverage ratios (zero earnings/EBITDA denominator overlap) |
 | `cash_ratio`, `current_ratio` | float | ratio (x) | `cash / current_liabilities` and `current_assets / current_liabilities` |
-| `invested_capital_usd` | float | USD | `total_debt + equity - cash` (requires non-null debt, equity, and cash; `NaN` if `<= 0`) |
+| `invested_capital_usd` | float | USD | `total_debt + equity - cash` (requires non-null debt & equity; `NaN` if `<= 0`) |
 | `roic` | float | % | `ebit_ttm × 0.75 / invested_capital_usd × 100` (1%–99% winsorized) |
 | `roic_avg_ic` | float | % | `ebit_ttm × 0.75 / ((IC_t + IC_{t-4}) / 2) × 100` (Average Invested Capital sensitivity) |
 | `roic_q_ann` | float | % | Annualized single-quarter ROIC (`operating_income × 4 × 0.75 / IC_t × 100`, zero TTM overlap) |
