@@ -1,17 +1,17 @@
-market,sector,ticker,quarters,rev_missing_or_nonpos,ebit_missing,debt_coverage_pct,valid_ttm_quarters,nonpos_invested_cap_q,quality_notes
-BIST,Aviation,PGSUS,43,0,0,100.0,40,0,Clean
-BIST,Aviation,THYAO,43,0,0,100.0,40,0,Clean
-BIST,Defense,ASELS,43,0,0,100.0,40,0,Clean
-BIST,Defense,OTKAR,43,0,0,100.0,40,0,Clean
-BIST,Energy,PETKM,43,0,0,100.0,40,0,Clean
-BIST,Energy,TUPRS,43,0,0,100.0,40,1,1 non-positive invested-capital quarters
-BIST,Industrials,EREGL,43,0,0,100.0,40,0,Clean
-BIST,Industrials,FROTO,43,0,0,100.0,40,0,Clean
-US,Aviation,DAL,43,0,0,100.0,40,0,Clean
-US,Aviation,UAL,43,0,0,100.0,40,0,Clean
-US,Defense,LMT,43,0,0,100.0,40,0,Clean
-US,Defense,RTX,43,0,0,100.0,40,0,Clean
-US,Energy,VLO,43,4,0,100.0,40,0,Clean
-US,Energy,XOM,41,4,0,100.0,38,0,Clean
-US,Industrials,F,43,0,0,7.0,40,1,Sparse XBRL debt tag (7% coverage); 1 non-positive invested-capital quarters
-US,Industrials,NUE,36,0,2,100.0,25,0,Shorter quarterly history (36q)
+market,sector,ticker,quarters,min_quarter,max_quarter,complete_through_cutoff,high_coverage_flag,rev_missing_or_nonpos,ebit_missing,debt_coverage_pct,valid_ttm_quarters,nonpos_invested_cap_q,quality_notes
+BIST,Aviation,PGSUS,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+BIST,Aviation,THYAO,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+BIST,Defense,ASELS,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+BIST,Defense,OTKAR,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+BIST,Energy,PETKM,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+BIST,Energy,TUPRS,43,2016Q1,2026Q3,True,True,0,0,100.0,40,1,1 non-positive invested-capital quarters
+BIST,Industrials,EREGL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+BIST,Industrials,FROTO,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+US,Aviation,DAL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+US,Aviation,UAL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+US,Defense,LMT,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+US,Defense,RTX,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+US,Energy,VLO,43,2016Q1,2026Q3,True,True,4,0,100.0,40,0,Clean
+US,Energy,XOM,41,2016Q1,2026Q1,False,False,4,0,100.0,38,0,Ends early at 2026Q1 (cutoff 2026Q3)
+US,Industrials,F,43,2016Q1,2026Q3,True,False,0,0,25.6,40,1,Sparse XBRL debt tag (26% coverage); 1 non-positive invested-capital quarters
+US,Industrials,NUE,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean

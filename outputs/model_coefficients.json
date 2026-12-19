@@ -2,369 +2,727 @@
   "M1_Baseline_EBITDA": {
     "model_name": "M1_Baseline_EBITDA",
     "dep_var": "ebitda_margin",
-    "n_obs": 669,
+    "n_obs": 678,
     "n_firms": 16,
-    "t_periods": 44,
+    "t_periods": 43,
     "bandwidth": 3,
-    "r2_within": 0.07250431418635106,
+    "r2_within": 0.07170703988272631,
     "estimator_used": "linearmodels.PanelOLS",
     "cov_type": "Driscoll-Kraay (Bartlett)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gpr_z": 0.6801898075710242,
-      "brent_chg_10": 0.017012135840441565,
-      "vix_z": -1.570079319646928,
-      "tms29_regime": -7.820549348073329
+      "gpr_z": 0.7093436621110124,
+      "brent_chg_10": 0.06780616055367805,
+      "vix_z": -1.5098351748260423,
+      "tms29_regime": -7.81103276689536
     },
     "std_errors": {
-      "gpr_z": 0.4432072530720821,
-      "brent_chg_10": 0.1948579015536621,
-      "vix_z": 0.5023302876282201,
-      "tms29_regime": 1.6594201131783994
+      "gpr_z": 0.44100337721995075,
+      "brent_chg_10": 0.1932987401607543,
+      "vix_z": 0.4961210801950933,
+      "tms29_regime": 1.6243628759621167
     },
     "pvalues": {
-      "gpr_z": 0.12534506731691583,
-      "brent_chg_10": 0.9304557373985568,
-      "vix_z": 0.0018536774263077955,
-      "tms29_regime": 2.9910288686404915e-06
+      "gpr_z": 0.10821047759734838,
+      "brent_chg_10": 0.7258624617614767,
+      "vix_z": 0.0024334105754199825,
+      "tms29_regime": 1.88471652173107e-06
     },
     "robustness_firm_clustered": {
       "params": {
-        "gpr_z": 0.6801898075710248,
-        "brent_chg_10": 0.017012135840441197,
-        "vix_z": -1.5700793196469278,
-        "tms29_regime": -7.820549348073329
+        "gpr_z": 0.7093436621110114,
+        "brent_chg_10": 0.06780616055367787,
+        "vix_z": -1.509835174826044,
+        "tms29_regime": -7.811032766895358
       },
       "std_errors": {
-        "gpr_z": 0.467071943103944,
-        "brent_chg_10": 0.3623636307659513,
-        "vix_z": 0.9050571267535156,
-        "tms29_regime": 2.8358947446034413
+        "gpr_z": 0.4550718857747427,
+        "brent_chg_10": 0.3599676810070699,
+        "vix_z": 0.8907018996233379,
+        "tms29_regime": 2.824680233895567
       },
       "pvalues": {
-        "gpr_z": 0.1453138841641085,
-        "brent_chg_10": 0.9625549178904254,
-        "vix_z": 0.08277893474545167,
-        "tms29_regime": 0.005820944105139946
+        "gpr_z": 0.11905537515356236,
+        "brent_chg_10": 0.8505886872326879,
+        "vix_z": 0.09005509265782354,
+        "tms29_regime": 0.005687389180938583
       },
-      "r2_within": 0.07250431418635106
+      "r2_within": 0.07170703988272631
     }
   },
   "M2_Threats_vs_Acts": {
     "model_name": "M2_Threats_vs_Acts",
     "dep_var": "ebitda_margin",
-    "n_obs": 669,
+    "n_obs": 678,
     "n_firms": 16,
-    "t_periods": 44,
+    "t_periods": 43,
     "bandwidth": 3,
-    "r2_within": 0.09461445000250068,
+    "r2_within": 0.09449818124932119,
     "estimator_used": "linearmodels.PanelOLS",
     "cov_type": "Driscoll-Kraay (Bartlett)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gprt_z": 1.45698977305287,
-      "gpra_z": -0.3270439248961365,
-      "gprc_tur_x_bist": -1.846660409648855,
-      "brent_chg_10": -0.15443806378066477,
-      "vix_z": -1.8981388361349307,
-      "tms29_regime": -7.744048077298501
+      "gprt_z": 1.5500503862943351,
+      "gpra_z": -0.40879074446073166,
+      "gprc_tur_x_bist": -1.8511495518584868,
+      "brent_chg_10": -0.11204968499804888,
+      "vix_z": -1.8651859914154456,
+      "tms29_regime": -7.655386672240147
     },
     "std_errors": {
-      "gprt_z": 0.4528842768757379,
-      "gpra_z": 0.648391376750069,
-      "gprc_tur_x_bist": 0.7295021481992275,
-      "brent_chg_10": 0.21491073694369703,
-      "vix_z": 0.5930127269194956,
-      "tms29_regime": 1.7553665851253697
+      "gprt_z": 0.432342169827815,
+      "gpra_z": 0.6328455520886151,
+      "gprc_tur_x_bist": 0.7207137138402238,
+      "brent_chg_10": 0.20763763498830806,
+      "vix_z": 0.5802100378185093,
+      "tms29_regime": 1.6883625116216234
     },
     "pvalues": {
-      "gprt_z": 0.0013593654822203567,
-      "gpra_z": 0.6141571209794046,
-      "gprc_tur_x_bist": 0.011596555521215404,
-      "brent_chg_10": 0.4726376437371527,
-      "vix_z": 0.0014373394950194774,
-      "tms29_regime": 1.2015472650742183e-05
+      "gprt_z": 0.00036177538797401863,
+      "gpra_z": 0.5185333730844988,
+      "gprc_tur_x_bist": 0.010434224933958583,
+      "brent_chg_10": 0.5896280747141984,
+      "vix_z": 0.0013699821784468314,
+      "tms29_regime": 6.873675806663426e-06
     },
     "robustness_firm_clustered": {
       "params": {
-        "gprt_z": 1.456989773052869,
-        "gpra_z": -0.32704392489613565,
-        "gprc_tur_x_bist": -1.8466604096488521,
-        "brent_chg_10": -0.1544380637806653,
-        "vix_z": -1.8981388361349298,
-        "tms29_regime": -7.7440480772984985
+        "gprt_z": 1.5500503862943331,
+        "gpra_z": -0.4087907444607318,
+        "gprc_tur_x_bist": -1.8511495518584844,
+        "brent_chg_10": -0.11204968499804846,
+        "vix_z": -1.8651859914154447,
+        "tms29_regime": -7.655386672240147
       },
       "std_errors": {
-        "gprt_z": 0.46076277450825837,
-        "gpra_z": 0.7485143056470736,
-        "gprc_tur_x_bist": 0.5129828899660211,
-        "brent_chg_10": 0.358962984406912,
-        "vix_z": 0.8591734535291917,
-        "tms29_regime": 3.1407916436659633
+        "gprt_z": 0.46759619745491904,
+        "gpra_z": 0.7408111764035793,
+        "gprc_tur_x_bist": 0.5113980637302749,
+        "brent_chg_10": 0.3568493897118522,
+        "vix_z": 0.8421539107835839,
+        "tms29_regime": 3.12249889501832
       },
       "pvalues": {
-        "gprt_z": 0.0015662198494962281,
-        "gpra_z": 0.6621664073769868,
-        "gprc_tur_x_bist": 0.0003184032991244345,
-        "brent_chg_10": 0.6670254659388173,
-        "vix_z": 0.02715645714504606,
-        "tms29_regime": 0.013677034864475501
+        "gprt_z": 0.0009166486737842016,
+        "gpra_z": 0.5810750859476294,
+        "gprc_tur_x_bist": 0.00029485121741768737,
+        "brent_chg_10": 0.7535232168700525,
+        "vix_z": 0.02677513986291091,
+        "tms29_regime": 0.014218869852345786
       },
-      "r2_within": 0.09461445000250068
+      "r2_within": 0.09449818124932119
     }
   },
   "M3_BalanceSheet_Shield": {
     "model_name": "M3_BalanceSheet_Shield",
     "dep_var": "ebitda_margin",
-    "n_obs": 569,
+    "n_obs": 591,
     "n_firms": 16,
-    "t_periods": 40,
+    "t_periods": 39,
     "bandwidth": 3,
-    "r2_within": 0.06603970808801829,
+    "r2_within": 0.06625613844990064,
     "estimator_used": "linearmodels.PanelOLS",
     "cov_type": "Driscoll-Kraay (Bartlett)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gprt_z": 0.32392915324226373,
-      "gpra_z": 1.052557661321026,
-      "net_debt_to_ebitda_lag1": 0.046960700503050415,
-      "cash_ratio_lag1": 1.0868276304201412,
-      "gpr_x_lev": -0.03154950457654184,
-      "gpr_x_cash": 0.25627532684564636,
-      "gpr_x_export": -1.5985124615604347,
-      "brent_chg_10": 0.2126206843546821,
-      "tms29_regime": -8.111299417335484
+      "gprt_z": 0.5902106592722015,
+      "gpra_z": 0.8403769390071177,
+      "net_debt_to_ebitda_lag1": 0.052463230161106475,
+      "cash_ratio_lag1": 0.547866109418172,
+      "gpr_x_lev": -0.036154870491713544,
+      "gpr_x_cash": 0.16153409643557554,
+      "gpr_x_export": -1.7608884646006329,
+      "brent_chg_10": 0.25649057884039134,
+      "tms29_regime": -7.8620561768049315
     },
     "std_errors": {
-      "gprt_z": 0.8360334957679257,
-      "gpra_z": 0.9892139669969278,
-      "net_debt_to_ebitda_lag1": 0.23254947681113738,
-      "cash_ratio_lag1": 3.0057371376397612,
-      "gpr_x_lev": 0.26487573891610183,
-      "gpr_x_cash": 2.2111091861327643,
-      "gpr_x_export": 1.7174360472386223,
-      "brent_chg_10": 0.40984625139035885,
-      "tms29_regime": 1.9313771269655422
+      "gprt_z": 0.8730753689072381,
+      "gpra_z": 0.9105921347696162,
+      "net_debt_to_ebitda_lag1": 0.21598881921051458,
+      "cash_ratio_lag1": 2.8744315095608135,
+      "gpr_x_lev": 0.2658057388052716,
+      "gpr_x_cash": 2.038539811815182,
+      "gpr_x_export": 1.6952869797819412,
+      "brent_chg_10": 0.4053905564830673,
+      "tms29_regime": 1.8717230070238755
     },
     "pvalues": {
-      "gprt_z": 0.6985675775805659,
-      "gpra_z": 0.28778519649226214,
-      "net_debt_to_ebitda_lag1": 0.8400402685631352,
-      "cash_ratio_lag1": 0.7178030267342308,
-      "gpr_x_lev": 0.9052317149111425,
-      "gpr_x_cash": 0.9077717814191064,
-      "gpr_x_export": 0.3523930812147771,
-      "brent_chg_10": 0.6041240297078473,
-      "tms29_regime": 3.12195082976253e-05
+      "gprt_z": 0.4993082508357058,
+      "gpra_z": 0.35645745145847424,
+      "net_debt_to_ebitda_lag1": 0.8081724916939869,
+      "cash_ratio_lag1": 0.8489074797231881,
+      "gpr_x_lev": 0.891853910773022,
+      "gpr_x_cash": 0.9368696575149681,
+      "gpr_x_export": 0.29938947692039947,
+      "brent_chg_10": 0.5271851314860921,
+      "tms29_regime": 3.094357966027904e-05
     },
     "robustness_firm_clustered": {
       "params": {
-        "gprt_z": 0.32392915324226157,
-        "gpra_z": 1.052557661321027,
-        "net_debt_to_ebitda_lag1": 0.04696070050304951,
-        "cash_ratio_lag1": 1.086827630420137,
-        "gpr_x_lev": -0.0315495045765417,
-        "gpr_x_cash": 0.2562753268456423,
-        "gpr_x_export": -1.5985124615604287,
-        "brent_chg_10": 0.2126206843546822,
-        "tms29_regime": -8.111299417335486
+        "gprt_z": 0.5902106592722001,
+        "gpra_z": 0.8403769390071162,
+        "net_debt_to_ebitda_lag1": 0.05246323016110707,
+        "cash_ratio_lag1": 0.5478661094181672,
+        "gpr_x_lev": -0.03615487049171302,
+        "gpr_x_cash": 0.16153409643557715,
+        "gpr_x_export": -1.7608884646006306,
+        "brent_chg_10": 0.25649057884038984,
+        "tms29_regime": -7.862056176804925
       },
       "std_errors": {
-        "gprt_z": 1.0436615128265732,
-        "gpra_z": 0.9475223745516067,
-        "net_debt_to_ebitda_lag1": 0.23849872335314368,
-        "cash_ratio_lag1": 5.718115591692536,
-        "gpr_x_lev": 0.21119901240205205,
-        "gpr_x_cash": 1.9955689569156543,
-        "gpr_x_export": 2.075895197529453,
-        "brent_chg_10": 0.27409582664614324,
-        "tms29_regime": 2.84053772559845
+        "gprt_z": 1.0029332340249826,
+        "gpra_z": 0.933968732212959,
+        "net_debt_to_ebitda_lag1": 0.2175533108832241,
+        "cash_ratio_lag1": 5.140141265098917,
+        "gpr_x_lev": 0.21171809279919673,
+        "gpr_x_cash": 1.838636965271816,
+        "gpr_x_export": 1.9812569326723344,
+        "brent_chg_10": 0.2670554583722271,
+        "tms29_regime": 2.835062047382216
       },
       "pvalues": {
-        "gprt_z": 0.7562738279162903,
-        "gpra_z": 0.26663181561125404,
-        "net_debt_to_ebitda_lag1": 0.8439048031614468,
-        "cash_ratio_lag1": 0.8492562788333822,
-        "gpr_x_lev": 0.8812515653226134,
-        "gpr_x_cash": 0.8978148750000452,
-        "gpr_x_export": 0.44127898756587036,
-        "brent_chg_10": 0.4379163327618304,
-        "tms29_regime": 0.004296226637199587
+        "gprt_z": 0.5562071370330194,
+        "gpra_z": 0.36823132551195414,
+        "net_debt_to_ebitda_lag1": 0.8094379736981968,
+        "cash_ratio_lag1": 0.9151175781023392,
+        "gpr_x_lev": 0.8644054666669999,
+        "gpr_x_cash": 0.9299916438510367,
+        "gpr_x_export": 0.37412487314584664,
+        "brent_chg_10": 0.3368341266366246,
+        "tms29_regime": 0.005551629191649805
       },
-      "r2_within": 0.06603970808801829
+      "r2_within": 0.06625613844990064
     }
   },
   "M4_ROIC_Shield": {
     "model_name": "M4_ROIC_Shield",
     "dep_var": "roic",
-    "n_obs": 568,
+    "n_obs": 590,
     "n_firms": 16,
-    "t_periods": 40,
+    "t_periods": 39,
     "bandwidth": 3,
-    "r2_within": 0.1306543202573709,
+    "r2_within": 0.12665210334212318,
     "estimator_used": "linearmodels.PanelOLS",
     "cov_type": "Driscoll-Kraay (Bartlett)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gprt_z": -0.2140137863954078,
-      "gpra_z": 2.5000471347245714,
-      "net_debt_to_ebitda_lag1": -0.8208996482468958,
-      "cash_ratio_lag1": 12.016604567097042,
-      "gpr_x_lev": -0.6648258639277514,
-      "gpr_x_cash": 7.534639583914059,
-      "brent_chg_10": -0.842570216729582,
-      "tms29_regime": -30.688882822640558
+      "gprt_z": 0.7867177971513692,
+      "gpra_z": 1.8574698381010688,
+      "net_debt_to_ebitda_lag1": -0.6691171208444792,
+      "cash_ratio_lag1": 9.419053789106384,
+      "gpr_x_lev": -0.6982456791422224,
+      "gpr_x_cash": 5.9469924139233346,
+      "brent_chg_10": -0.7685037875369208,
+      "tms29_regime": -29.792887249742545
     },
     "std_errors": {
-      "gprt_z": 1.450428586456241,
-      "gpra_z": 1.7444223659792493,
-      "net_debt_to_ebitda_lag1": 0.37800739735025446,
-      "cash_ratio_lag1": 5.27166121692642,
-      "gpr_x_lev": 0.3458634542371458,
-      "gpr_x_cash": 3.637784084613015,
-      "brent_chg_10": 0.776381782201045,
-      "tms29_regime": 5.130035552858052
+      "gprt_z": 1.2712449961206822,
+      "gpra_z": 1.585833305673716,
+      "net_debt_to_ebitda_lag1": 0.32112370386242817,
+      "cash_ratio_lag1": 4.434603973672413,
+      "gpr_x_lev": 0.3237730518113503,
+      "gpr_x_cash": 3.0672165755073846,
+      "brent_chg_10": 0.8121347330754672,
+      "tms29_regime": 4.916567378832986
     },
     "pvalues": {
-      "gprt_z": 0.882750928725922,
-      "gpra_z": 0.15238479413423925,
-      "net_debt_to_ebitda_lag1": 0.03031346952941113,
-      "cash_ratio_lag1": 0.023025396649813505,
-      "gpr_x_lev": 0.05509993083752702,
-      "gpr_x_cash": 0.03880944100123013,
-      "brent_chg_10": 0.27829055792572976,
-      "tms29_regime": 3.993063832145019e-09
+      "gprt_z": 0.5362601060215496,
+      "gpra_z": 0.24197529429736242,
+      "net_debt_to_ebitda_lag1": 0.03763786518064181,
+      "cash_ratio_lag1": 0.03410397384387262,
+      "gpr_x_lev": 0.03145809077799077,
+      "gpr_x_cash": 0.053011561449252724,
+      "brent_chg_10": 0.3444115161431959,
+      "tms29_regime": 2.490166144407002e-09
     },
     "robustness_firm_clustered": {
       "params": {
-        "gprt_z": -0.2140137863954159,
-        "gpra_z": 2.5000471347245745,
-        "net_debt_to_ebitda_lag1": -0.8208996482468944,
-        "cash_ratio_lag1": 12.016604567097055,
-        "gpr_x_lev": -0.6648258639277499,
-        "gpr_x_cash": 7.534639583914053,
-        "brent_chg_10": -0.8425702167295827,
-        "tms29_regime": -30.688882822640558
+        "gprt_z": 0.7867177971513696,
+        "gpra_z": 1.8574698381010755,
+        "net_debt_to_ebitda_lag1": -0.6691171208444803,
+        "cash_ratio_lag1": 9.41905378910642,
+        "gpr_x_lev": -0.6982456791422245,
+        "gpr_x_cash": 5.946992413923333,
+        "brent_chg_10": -0.7685037875369204,
+        "tms29_regime": -29.792887249742535
       },
       "std_errors": {
-        "gprt_z": 1.479705454763549,
-        "gpra_z": 2.3736021740338953,
-        "net_debt_to_ebitda_lag1": 0.49560921230386146,
-        "cash_ratio_lag1": 13.50603966149104,
-        "gpr_x_lev": 0.3460341941725454,
-        "gpr_x_cash": 4.358417746104472,
-        "brent_chg_10": 0.8333638906411818,
-        "tms29_regime": 8.522508815538341
+        "gprt_z": 1.635370335770676,
+        "gpra_z": 2.4014611074521026,
+        "net_debt_to_ebitda_lag1": 0.4808680693505178,
+        "cash_ratio_lag1": 12.077472019536742,
+        "gpr_x_lev": 0.3183765135299985,
+        "gpr_x_cash": 3.828533166244235,
+        "brent_chg_10": 0.811257488529037,
+        "tms29_regime": 8.274868360346401
       },
       "pvalues": {
-        "gprt_z": 0.8850008824769393,
-        "gpra_z": 0.2922166518115161,
-        "net_debt_to_ebitda_lag1": 0.09765205097698304,
-        "cash_ratio_lag1": 0.37361581633185337,
-        "gpr_x_lev": 0.05469740494271041,
-        "gpr_x_cash": 0.08385282522669937,
-        "brent_chg_10": 0.31199384614227665,
-        "tms29_regime": 0.0003170916579554999
+        "gprt_z": 0.6304710122752268,
+        "gpra_z": 0.4392413905576713,
+        "net_debt_to_ebitda_lag1": 0.16408066411468436,
+        "cash_ratio_lag1": 0.4354578604979019,
+        "gpr_x_lev": 0.028296974356431494,
+        "gpr_x_cash": 0.12034325698452387,
+        "brent_chg_10": 0.3434862017031235,
+        "tms29_regime": 0.0003177204491148179
       },
-      "r2_within": 0.1306543202573709
+      "r2_within": 0.12665210334212318
     }
   },
   "M5_US_Governance_NLP": {
     "model_name": "M5_US_Governance_NLP",
     "dep_var": "roic",
-    "n_obs": 224,
+    "n_obs": 246,
     "n_firms": 8,
-    "t_periods": 40,
+    "t_periods": 39,
     "bandwidth": 3,
-    "r2_within": 0.21261878931769895,
+    "r2_within": 0.15090445869414304,
     "estimator_used": "linearmodels.PanelOLS",
     "cov_type": "Driscoll-Kraay (Bartlett)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gprt_z": 0.414569675407797,
-      "gpra_z": -0.19379579198337132,
-      "net_debt_to_ebitda_lag1": -0.5651718151476625,
-      "cash_ratio_lag1": -30.269138381345762,
-      "gpr_x_gov": 0.41372519964231474,
-      "brent_chg_10": -0.6433035978317647
+      "gprt_z": 0.5459684388832408,
+      "gpra_z": 0.7008336194189783,
+      "net_debt_to_ebitda_lag1": -0.2506231348002948,
+      "cash_ratio_lag1": -22.346651382137235,
+      "gpr_x_gov": 0.1408680241889549,
+      "brent_chg_10": -0.5504033744048217
     },
     "std_errors": {
-      "gprt_z": 1.223874451124307,
-      "gpra_z": 1.0517690562172883,
-      "net_debt_to_ebitda_lag1": 0.3630354900158713,
-      "cash_ratio_lag1": 7.615666629660397,
-      "gpr_x_gov": 0.3409040982185991,
-      "brent_chg_10": 0.7413582425935262
+      "gprt_z": 1.32999194656135,
+      "gpra_z": 1.3114464449779004,
+      "net_debt_to_ebitda_lag1": 0.24980958062031888,
+      "cash_ratio_lag1": 7.311135288862792,
+      "gpr_x_gov": 0.40570447162601275,
+      "brent_chg_10": 0.7896882216040417
     },
     "pvalues": {
-      "gprt_z": 0.7351474755181516,
-      "gpra_z": 0.8539896652799542,
-      "net_debt_to_ebitda_lag1": 0.12102492897130238,
-      "cash_ratio_lag1": 9.694035024917884e-05,
-      "gpr_x_gov": 0.22625922849965965,
-      "brent_chg_10": 0.3865291005181095
+      "gprt_z": 0.6818143471797662,
+      "gpra_z": 0.5935783236300791,
+      "net_debt_to_ebitda_lag1": 0.31678226100142004,
+      "cash_ratio_lag1": 0.0025015239791385166,
+      "gpr_x_gov": 0.7287420792425524,
+      "brent_chg_10": 0.4865079792803567
     },
     "robustness_firm_clustered": {
       "params": {
-        "gprt_z": 0.4145696754078084,
-        "gpra_z": -0.1937957919833907,
-        "net_debt_to_ebitda_lag1": -0.5651718151476455,
-        "cash_ratio_lag1": -30.269138381345744,
-        "gpr_x_gov": 0.4137251996423103,
-        "brent_chg_10": -0.6433035978317698
+        "gprt_z": 0.5459684388832498,
+        "gpra_z": 0.7008336194189676,
+        "net_debt_to_ebitda_lag1": -0.2506231348002896,
+        "cash_ratio_lag1": -22.34665138213721,
+        "gpr_x_gov": 0.14086802418895467,
+        "brent_chg_10": -0.5504033744048302
       },
       "std_errors": {
-        "gprt_z": 1.737732443840207,
-        "gpra_z": 2.353445873792615,
-        "net_debt_to_ebitda_lag1": 0.27171110568145995,
-        "cash_ratio_lag1": 10.59722151225399,
-        "gpr_x_gov": 0.9873583805587313,
-        "brent_chg_10": 0.6610640766048317
+        "gprt_z": 1.433196656709029,
+        "gpra_z": 2.1377014295777004,
+        "net_debt_to_ebitda_lag1": 0.3506621701409953,
+        "cash_ratio_lag1": 11.09110605434498,
+        "gpr_x_gov": 0.9168520336036614,
+        "brent_chg_10": 0.5978344547495046
       },
       "pvalues": {
-        "gprt_z": 0.8114395448711821,
-        "gpra_z": 0.9343719346991314,
-        "net_debt_to_ebitda_lag1": 0.03752124073505895,
-        "cash_ratio_lag1": 0.004285724136529172,
-        "gpr_x_gov": 0.6751998200023726,
-        "brent_chg_10": 0.33048695685490026
+        "gprt_z": 0.7032444028565762,
+        "gpra_z": 0.7430292520253257,
+        "net_debt_to_ebitda_lag1": 0.47478583354492343,
+        "cash_ratio_lag1": 0.043922859824633745,
+        "gpr_x_gov": 0.8778911209756386,
+        "brent_chg_10": 0.3572270004647684
       },
-      "r2_within": 0.21261878931769918
+      "r2_within": 0.15090445869414315
     }
+  },
+  "gpr_projection": {
+    "w_gprt": 0.6249,
+    "w_gpra": 0.4616,
+    "r2": 0.9956,
+    "n_quarters": 43
+  },
+  "gov_score_stats": {
+    "min": 0.0,
+    "p25": 0.0,
+    "median": 1.19,
+    "mean": 2.08,
+    "p75": 3.5,
+    "p90": 6.48,
+    "max": 9.59,
+    "n_obs": 306
+  },
+  "robustness_subsamples": {
+    "M3_BalanceSheet_Shield": {
+      "excl_ford": {
+        "model_name": "M3_BalanceSheet_Shield_excl_ford",
+        "dep_var": "ebitda_margin",
+        "n_obs": 583,
+        "n_firms": 15,
+        "t_periods": 39,
+        "bandwidth": 3,
+        "r2_within": 0.0660070568349117,
+        "estimator_used": "linearmodels.PanelOLS",
+        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "fallback_triggered": false,
+        "fallback_reason": null,
+        "params": {
+          "gprt_z": 0.633957371758931,
+          "gpra_z": 0.8215655515110648,
+          "net_debt_to_ebitda_lag1": 0.039467393341565515,
+          "cash_ratio_lag1": 0.5549572568091972,
+          "gpr_x_lev": -0.037036892893521946,
+          "gpr_x_cash": 0.14770639494426055,
+          "gpr_x_export": -1.77057778509605,
+          "brent_chg_10": 0.22695052335784402,
+          "tms29_regime": -7.860736923886148
+        },
+        "std_errors": {
+          "gprt_z": 0.8630795960738684,
+          "gpra_z": 0.9102236744291184,
+          "net_debt_to_ebitda_lag1": 0.2365105669221406,
+          "cash_ratio_lag1": 2.8660394083945824,
+          "gpr_x_lev": 0.26560986745004805,
+          "gpr_x_cash": 2.0325471069666645,
+          "gpr_x_export": 1.691843605649677,
+          "brent_chg_10": 0.4084842689871535,
+          "tms29_regime": 1.8738267519865401
+        },
+        "pvalues": {
+          "gprt_z": 0.4629341280516241,
+          "gpra_z": 0.3671283453578405,
+          "net_debt_to_ebitda_lag1": 0.8675297720870897,
+          "cash_ratio_lag1": 0.8465342920830423,
+          "gpr_x_lev": 0.8891519358944051,
+          "gpr_x_cash": 0.9420942472304219,
+          "gpr_x_export": 0.295765240739378,
+          "brent_chg_10": 0.5787121972678795,
+          "tms29_regime": 3.172784055918248e-05
+        },
+        "robustness_firm_clustered": {
+          "params": {
+            "gprt_z": 0.6339573717589284,
+            "gpra_z": 0.8215655515110637,
+            "net_debt_to_ebitda_lag1": 0.039467393341565835,
+            "cash_ratio_lag1": 0.5549572568091898,
+            "gpr_x_lev": -0.03703689289352144,
+            "gpr_x_cash": 0.14770639494426188,
+            "gpr_x_export": -1.7705777850960502,
+            "brent_chg_10": 0.2269505233578444,
+            "tms29_regime": -7.860736923886141
+          },
+          "std_errors": {
+            "gprt_z": 1.0076902261706575,
+            "gpra_z": 0.9573303564525254,
+            "net_debt_to_ebitda_lag1": 0.24296983228033361,
+            "cash_ratio_lag1": 5.173018046823527,
+            "gpr_x_lev": 0.21680377172933799,
+            "gpr_x_cash": 1.8602913129901963,
+            "gpr_x_export": 1.9860596715211958,
+            "brent_chg_10": 0.2729154026200744,
+            "tms29_regime": 2.8517230184947833
+          },
+          "pvalues": {
+            "gprt_z": 0.5292709547310617,
+            "gpra_z": 0.390790894392112,
+            "net_debt_to_ebitda_lag1": 0.8709614031214652,
+            "cash_ratio_lag1": 0.9145674823595646,
+            "gpr_x_lev": 0.8643563345666125,
+            "gpr_x_cash": 0.93671478302593,
+            "gpr_x_export": 0.3726594828121156,
+            "brent_chg_10": 0.40564702146958975,
+            "tms29_regime": 0.0058425966717688535
+          },
+          "r2_within": 0.06600705683491181
+        },
+        "subsample_label": "Excl. Ford (Sparse 7% Debt Tag)"
+      },
+      "high_coverage_balanced": {
+        "model_name": "M3_BalanceSheet_Shield_high_coverage_balanced",
+        "dep_var": "ebitda_margin",
+        "n_obs": 546,
+        "n_firms": 14,
+        "t_periods": 39,
+        "bandwidth": 3,
+        "r2_within": 0.06672531266480997,
+        "estimator_used": "linearmodels.PanelOLS",
+        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "fallback_triggered": false,
+        "fallback_reason": null,
+        "params": {
+          "gprt_z": 0.6329711196129353,
+          "gpra_z": 0.6595653276338707,
+          "net_debt_to_ebitda_lag1": 0.061514221876176264,
+          "cash_ratio_lag1": -0.06456846704155432,
+          "gpr_x_lev": -0.0201205398983447,
+          "gpr_x_cash": 0.34783372238664095,
+          "gpr_x_export": -2.1183452874242845,
+          "brent_chg_10": 0.29482862090161166,
+          "tms29_regime": -7.506703880907574
+        },
+        "std_errors": {
+          "gprt_z": 0.8293120598445196,
+          "gpra_z": 0.9078588508835053,
+          "net_debt_to_ebitda_lag1": 0.2431559699239999,
+          "cash_ratio_lag1": 2.8610706660782235,
+          "gpr_x_lev": 0.27353140710708823,
+          "gpr_x_cash": 2.046538426567105,
+          "gpr_x_export": 1.6575153263841953,
+          "brent_chg_10": 0.4021645697740883,
+          "tms29_regime": 1.8096823564165119
+        },
+        "pvalues": {
+          "gprt_z": 0.4456593959571652,
+          "gpra_z": 0.46785336554611084,
+          "net_debt_to_ebitda_lag1": 0.8003810873387665,
+          "cash_ratio_lag1": 0.982003526118068,
+          "gpr_x_lev": 0.9413898762077315,
+          "gpr_x_cash": 0.8651057606396415,
+          "gpr_x_export": 0.20180769711362723,
+          "brent_chg_10": 0.46382320360155427,
+          "tms29_regime": 3.912374850416888e-05
+        },
+        "robustness_firm_clustered": {
+          "params": {
+            "gprt_z": 0.632971119612934,
+            "gpra_z": 0.6595653276338691,
+            "net_debt_to_ebitda_lag1": 0.06151422187617656,
+            "cash_ratio_lag1": -0.06456846704156177,
+            "gpr_x_lev": -0.02012053989834396,
+            "gpr_x_cash": 0.34783372238664495,
+            "gpr_x_export": -2.1183452874242827,
+            "brent_chg_10": 0.294828620901611,
+            "tms29_regime": -7.506703880907579
+          },
+          "std_errors": {
+            "gprt_z": 1.0565008920778536,
+            "gpra_z": 1.0395120125875732,
+            "net_debt_to_ebitda_lag1": 0.2410207677737425,
+            "cash_ratio_lag1": 5.396545833043191,
+            "gpr_x_lev": 0.22118173603016955,
+            "gpr_x_cash": 1.9754535774718114,
+            "gpr_x_export": 2.0462812576848686,
+            "brent_chg_10": 0.27943846467020345,
+            "tms29_regime": 2.9687800052805406
+          },
+          "pvalues": {
+            "gprt_z": 0.5490926729888268,
+            "gpra_z": 0.525757732697981,
+            "net_debt_to_ebitda_lag1": 0.7985502958773485,
+            "cash_ratio_lag1": 0.9904537169888195,
+            "gpr_x_lev": 0.9275177314559447,
+            "gpr_x_cash": 0.860232740946563,
+            "gpr_x_export": 0.3005675487735061,
+            "brent_chg_10": 0.29139088927861245,
+            "tms29_regime": 0.011453529894537035
+          },
+          "r2_within": 0.06672531266480985
+        },
+        "subsample_label": "High-Coverage Balanced (14 Firms)"
+      }
+    },
+    "M4_ROIC_Shield": {
+      "excl_ford": {
+        "model_name": "M4_ROIC_Shield_excl_ford",
+        "dep_var": "roic",
+        "n_obs": 582,
+        "n_firms": 15,
+        "t_periods": 39,
+        "bandwidth": 3,
+        "r2_within": 0.12929616949001244,
+        "estimator_used": "linearmodels.PanelOLS",
+        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "fallback_triggered": false,
+        "fallback_reason": null,
+        "params": {
+          "gprt_z": 0.8902396736870626,
+          "gpra_z": 1.7283706286517422,
+          "net_debt_to_ebitda_lag1": -0.816285837945223,
+          "cash_ratio_lag1": 9.264601122875577,
+          "gpr_x_lev": -0.6710290537957102,
+          "gpr_x_cash": 6.032444804187605,
+          "brent_chg_10": -0.8696031829528945,
+          "tms29_regime": -29.76423330810865
+        },
+        "std_errors": {
+          "gprt_z": 1.2012324722042629,
+          "gpra_z": 1.557230867767671,
+          "net_debt_to_ebitda_lag1": 0.3692605443362028,
+          "cash_ratio_lag1": 4.376974544490979,
+          "gpr_x_lev": 0.32444802912676446,
+          "gpr_x_cash": 3.0625467517980804,
+          "brent_chg_10": 0.7607025038644436,
+          "tms29_regime": 4.898079589779494
+        },
+        "pvalues": {
+          "gprt_z": 0.4589408408142958,
+          "gpra_z": 0.2675193153234867,
+          "net_debt_to_ebitda_lag1": 0.02746800162499196,
+          "cash_ratio_lag1": 0.03472926818656165,
+          "gpr_x_lev": 0.03907893669727408,
+          "gpr_x_cash": 0.049360557000325225,
+          "brent_chg_10": 0.2534623178508831,
+          "tms29_regime": 2.270889412225812e-09
+        },
+        "robustness_firm_clustered": {
+          "params": {
+            "gprt_z": 0.8902396736870786,
+            "gpra_z": 1.7283706286517286,
+            "net_debt_to_ebitda_lag1": -0.8162858379452241,
+            "cash_ratio_lag1": 9.264601122875565,
+            "gpr_x_lev": -0.6710290537957095,
+            "gpr_x_cash": 6.032444804187603,
+            "brent_chg_10": -0.8696031829528973,
+            "tms29_regime": -29.764233308108643
+          },
+          "std_errors": {
+            "gprt_z": 1.64136338462807,
+            "gpra_z": 2.4607794801130223,
+            "net_debt_to_ebitda_lag1": 0.5151014097298582,
+            "cash_ratio_lag1": 12.143216741862956,
+            "gpr_x_lev": 0.31849591740533467,
+            "gpr_x_cash": 3.868895797587546,
+            "brent_chg_10": 0.8224601266866189,
+            "tms29_regime": 8.312290267493234
+          },
+          "pvalues": {
+            "gprt_z": 0.5875580129462101,
+            "gpra_z": 0.48245023666373843,
+            "net_debt_to_ebitda_lag1": 0.11303246695644048,
+            "cash_ratio_lag1": 0.4454964614461784,
+            "gpr_x_lev": 0.03512896940166633,
+            "gpr_x_cash": 0.11894523003329706,
+            "brent_chg_10": 0.29036576723759333,
+            "tms29_regime": 0.00034260936268535697
+          },
+          "r2_within": 0.12929616949001244
+        },
+        "subsample_label": "Excl. Ford (Sparse 7% Debt Tag)"
+      },
+      "high_coverage_balanced": {
+        "model_name": "M4_ROIC_Shield_high_coverage_balanced",
+        "dep_var": "roic",
+        "n_obs": 545,
+        "n_firms": 14,
+        "t_periods": 39,
+        "bandwidth": 3,
+        "r2_within": 0.12709791494252887,
+        "estimator_used": "linearmodels.PanelOLS",
+        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "fallback_triggered": false,
+        "fallback_reason": null,
+        "params": {
+          "gprt_z": 0.6290075013252432,
+          "gpra_z": 1.7273832976747776,
+          "net_debt_to_ebitda_lag1": -0.7775917620541308,
+          "cash_ratio_lag1": 8.353990144215043,
+          "gpr_x_lev": -0.6633439568957807,
+          "gpr_x_cash": 6.3311151412240525,
+          "brent_chg_10": -0.7716897990469095,
+          "tms29_regime": -29.798622431826278
+        },
+        "std_errors": {
+          "gprt_z": 1.2673101870370875,
+          "gpra_z": 1.666003839937591,
+          "net_debt_to_ebitda_lag1": 0.36952536534242697,
+          "cash_ratio_lag1": 4.46033589469241,
+          "gpr_x_lev": 0.3304210569148632,
+          "gpr_x_cash": 3.060857479653794,
+          "brent_chg_10": 0.743751929507946,
+          "tms29_regime": 4.984301818634741
+        },
+        "pvalues": {
+          "gprt_z": 0.6198682207777041,
+          "gpra_z": 0.30028848654247225,
+          "net_debt_to_ebitda_lag1": 0.035829055489549656,
+          "cash_ratio_lag1": 0.06163275652510112,
+          "gpr_x_lev": 0.04520272276363539,
+          "gpr_x_cash": 0.039092204933509164,
+          "brent_chg_10": 0.2999528141304452,
+          "tms29_regime": 4.173353024514509e-09
+        },
+        "robustness_firm_clustered": {
+          "params": {
+            "gprt_z": 0.6290075013252424,
+            "gpra_z": 1.7273832976747845,
+            "net_debt_to_ebitda_lag1": -0.7775917620541278,
+            "cash_ratio_lag1": 8.353990144215047,
+            "gpr_x_lev": -0.6633439568957814,
+            "gpr_x_cash": 6.331115141224041,
+            "brent_chg_10": -0.7716897990469084,
+            "tms29_regime": -29.798622431826285
+          },
+          "std_errors": {
+            "gprt_z": 1.7752453786401188,
+            "gpra_z": 2.6933084257916855,
+            "net_debt_to_ebitda_lag1": 0.5157042663817067,
+            "cash_ratio_lag1": 12.644288915674508,
+            "gpr_x_lev": 0.32354048178253264,
+            "gpr_x_cash": 4.006651827776013,
+            "brent_chg_10": 0.8747557649323793,
+            "tms29_regime": 8.524019198658142
+          },
+          "pvalues": {
+            "gprt_z": 0.7230980008319086,
+            "gpra_z": 0.5212880900774648,
+            "net_debt_to_ebitda_lag1": 0.13159933354641018,
+            "cash_ratio_lag1": 0.5088093676615877,
+            "gpr_x_lev": 0.040338508425831456,
+            "gpr_x_cash": 0.11407227592698288,
+            "brent_chg_10": 0.3776808612069763,
+            "tms29_regime": 0.0004725688235594501
+          },
+          "r2_within": 0.12709791494252887
+        },
+        "subsample_label": "High-Coverage Balanced (14 Firms)"
+      }
+    },
+    "high_coverage_tickers": [
+      "ASELS",
+      "DAL",
+      "EREGL",
+      "FROTO",
+      "LMT",
+      "NUE",
+      "OTKAR",
+      "PETKM",
+      "PGSUS",
+      "RTX",
+      "THYAO",
+      "TUPRS",
+      "UAL",
+      "VLO"
+    ]
   },
   "sector_elasticities": {
     "Defense": {
-      "gprt_z": 0.40225541026843,
-      "gpra_z": -3.943168151302294,
-      "brent_chg_10": 0.881778977282809,
-      "gpr_x_lev": 0.36270162258601146,
-      "gpr_x_cash": 7.691167472484998
+      "gprt_z": 0.41977309563948423,
+      "gpra_z": -3.9400272854444642,
+      "brent_chg_10": 0.876731213422616,
+      "gpr_x_lev": 0.3618832435941097,
+      "gpr_x_cash": 7.694149345084233
     },
     "Aviation": {
-      "gprt_z": -1.972801297688286,
-      "gpra_z": 0.3594542283274264,
-      "brent_chg_10": -0.7315611684248787,
-      "gpr_x_lev": -0.35252741267239657,
-      "gpr_x_cash": 5.817228927126313
+      "gprt_z": -1.9616943934287459,
+      "gpra_z": 0.3498825940288256,
+      "brent_chg_10": -0.7422995670069161,
+      "gpr_x_lev": -0.3585182342260458,
+      "gpr_x_cash": 5.762296148060441
     },
     "Energy": {
-      "gprt_z": 1.227026705246305,
-      "gpra_z": -0.22986549095157588,
-      "brent_chg_10": 0.13688207114301632,
-      "gpr_x_lev": 0.2590897994033375,
-      "gpr_x_cash": -3.725534594982475
+      "gprt_z": 1.159056286327656,
+      "gpra_z": -0.2756907926578467,
+      "brent_chg_10": 0.14469157421395593,
+      "gpr_x_lev": 0.2766248949414841,
+      "gpr_x_cash": -3.419689215309718
     },
     "Industrials": {
-      "gprt_z": 3.350301325373672,
-      "gpra_z": -3.2131882181491926,
-      "brent_chg_10": 1.159422753119549,
-      "gpr_x_lev": 0.9257141005903343,
-      "gpr_x_cash": -2.8947688161488534
+      "gprt_z": 2.0406054921930274,
+      "gpra_z": -2.9648609429388246,
+      "brent_chg_10": 1.2849857413455008,
+      "gpr_x_lev": 0.5461284150594924,
+      "gpr_x_cash": -1.1009902859067267
     }
   },
   "sector_diagnostics": {
@@ -372,25 +730,26 @@
       "n_obs": 156,
       "n_firms": 4,
       "cov_type": "Driscoll-Kraay (Bartlett)",
-      "r2_within": 0.08779743366409576
+      "r2_within": 0.08714767807516288
     },
     "Aviation": {
       "n_obs": 156,
       "n_firms": 4,
       "cov_type": "Driscoll-Kraay (Bartlett)",
-      "r2_within": 0.032971263072042456
+      "r2_within": 0.03268019130624755
     },
     "Energy": {
       "n_obs": 154,
       "n_firms": 4,
       "cov_type": "Driscoll-Kraay (Bartlett)",
-      "r2_within": 0.03439112617542184
+      "r2_within": 0.0340160370581688
     },
     "Industrials": {
-      "n_obs": 103,
+      "n_obs": 125,
       "n_firms": 4,
       "cov_type": "Driscoll-Kraay (Bartlett)",
-      "r2_within": 0.2521607532466267
+      "r2_within": 0.20892830122744988
     }
-  }
+  },
+  "max_completed_quarter": "2026Q3"
 }

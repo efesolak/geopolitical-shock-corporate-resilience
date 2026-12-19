@@ -64,11 +64,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "kpi_cash_post": {"en": "Post-Shock Cash Ratio", "tr": "Şok Sonrası Nakit Oranı"},
     "kpi_lev_post": {"en": "Post-Shock Net Debt / EBITDA", "tr": "Şok Sonrası Net Borç / FAVÖK"},
     "kpi_regime": {"en": "Resilience Regime", "tr": "Dayanıklılık Rejimi"},
-    "verdict_fortress": {"en": "FORTRESS", "tr": "ZIRHLI (FORTRESS)"},
+    "verdict_fortress": {"en": "FORTRESS", "tr": "ZIRHLI"},
     "verdict_fortress_sub": {"en": "Shock-Absorbing Balance Sheet", "tr": "Şok Emici Bilanço Yapısı"},
-    "verdict_moderate": {"en": "MODERATE", "tr": "ORTA (MODERATE)"},
+    "verdict_moderate": {"en": "MODERATE", "tr": "ORTA"},
     "verdict_moderate_sub": {"en": "Manageable Exposure", "tr": "Yönetilebilir Risk Maruziyeti"},
-    "verdict_fragile": {"en": "FRAGILE", "tr": "KIRILGAN (FRAGILE)"},
+    "verdict_fragile": {"en": "FRAGILE", "tr": "KIRILGAN"},
     "verdict_fragile_sub": {"en": "Board Action Required", "tr": "Yönetim Kurulu Aksiyonu Gerekli"},
 
     # Stress Test & Scenario Builder
