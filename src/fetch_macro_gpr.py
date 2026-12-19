@@ -1,5 +1,5 @@
 """
-Macro & Geopolitical Risk Data Fetcher (v3.3 — Zero Paid API Keys Required)
+Macro & Geopolitical Risk Data Fetcher (v4.0 — Zero Paid API Keys Required)
 Sources:
   1. Caldara & Iacoviello (2022, updated 2026) GPR Index (GPR, GPRT, GPRA, GPRC_TUR, GPRC_USA)
   2. Federal Reserve Economic Data (FRED) direct CSV endpoints (Brent, VIX, US10Y, DXY)
@@ -126,7 +126,7 @@ def build_macro_quarterly() -> pd.DataFrame:
     # Restrict quarterly macro panel to completed quarters so Z-scores exclude partial/provisional quarters
     out = out[out["quarter"] <= config.MAX_COMPLETED_QUARTER].reset_index(drop=True)
 
-    for col in ["gpr", "gprt", "gpra", "gprc_tur"]:
+    for col in ["gpr", "gprt", "gpra", "gprc_tur", "vix"]:
         if col in out.columns:
             std = out[col].std()
             out[f"{col}_z"] = (out[col] - out[col].mean()) / (std if std and std > 0 else 1.0)

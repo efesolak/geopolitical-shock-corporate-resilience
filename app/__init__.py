@@ -1,1 +1,1 @@
-"""GeoFin Resilience Engine v3.3 Audit-Hardened Application Package."""
+"""GeoFin Resilience Engine v4.0 Audit-Hardened Application Package."""

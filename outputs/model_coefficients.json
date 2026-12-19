@@ -6,58 +6,66 @@
     "n_obs": 664,
     "n_firms": 16,
     "t_periods": 42,
+    "df_small_t": 41,
     "bandwidth": 3,
-    "r2_within": 0.06525396731560706,
+    "r2_within": 0.06525396731560718,
     "estimator_used": "linearmodels.PanelOLS",
-    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=41)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gpr_z": 0.32733558696591775,
-      "brent_chg_10": 0.1291183741571044,
-      "vix_z": -1.3787562210508644,
-      "tms29_regime": -8.610773251007478
+      "gpr_z": 0.3273355869659183,
+      "brent_chg_10": 0.1291183741571046,
+      "vix_z": -1.3922348048625572,
+      "tms29_regime": -8.610773251007481
     },
     "std_errors": {
-      "gpr_z": 0.4974707808929621,
-      "brent_chg_10": 0.20851896144130658,
-      "vix_z": 0.5594857890300862,
+      "gpr_z": 0.4974707808929622,
+      "brent_chg_10": 0.20851896144130647,
+      "vix_z": 0.5649552665082327,
       "tms29_regime": 1.5509801744588023
     },
     "pvalues": {
-      "gpr_z": 0.5107735067134711,
-      "brent_chg_10": 0.5359927522141217,
-      "vix_z": 0.013987124663278287,
-      "tms29_regime": 4.1359949368298874e-08
+      "gpr_z": 0.5142161802983862,
+      "brent_chg_10": 0.5391995472458988,
+      "vix_z": 0.01800864591448568,
+      "tms29_regime": 1.873800194329778e-06
+    },
+    "pvalues_df_resid": {
+      "gpr_z": 0.5107735067134704,
+      "brent_chg_10": 0.5359927522141208,
+      "vix_z": 0.01398712466327818,
+      "tms29_regime": 4.135994936829827e-08
     },
     "robustness_firm_clustered": {
       "params": {
-        "gpr_z": 0.32733558696591236,
-        "brent_chg_10": 0.12911837415711735,
-        "vix_z": -1.3787562210508622,
-        "tms29_regime": -8.610773251007467
+        "gpr_z": 0.3273355869658916,
+        "brent_chg_10": 0.12911837415714097,
+        "vix_z": -1.39223480486256,
+        "tms29_regime": -8.610773251007458
       },
       "std_errors": {
-        "gpr_z": 0.6016694162066114,
-        "brent_chg_10": 0.38441800422053224,
-        "vix_z": 0.912845834385371,
-        "tms29_regime": 3.743555900251819
+        "gpr_z": 0.6016694162066104,
+        "brent_chg_10": 0.3844180042205322,
+        "vix_z": 0.9217697245539589,
+        "tms29_regime": 3.7435559002518293
       },
       "pvalues": {
-        "gpr_z": 0.594405278976697,
-        "brent_chg_10": 0.7416134020421755,
-        "vix_z": 0.15171977072537576,
-        "tms29_regime": 0.036213177054316974
+        "gpr_z": 0.5944052789767197,
+        "brent_chg_10": 0.74161340204213,
+        "vix_z": 0.15171977072537363,
+        "tms29_regime": 0.036213177054317515
       },
       "pvalues_asymptotic": {
-        "gpr_z": 0.5864101071785566,
-        "brent_chg_10": 0.7369612517791297,
-        "vix_z": 0.1309431003371371,
-        "tms29_regime": 0.021439221936576706
+        "gpr_z": 0.5864101071785797,
+        "brent_chg_10": 0.7369612517790833,
+        "vix_z": 0.13094310033713497,
+        "tms29_regime": 0.021439221936577192
       },
       "df_cluster": 15,
-      "r2_within": 0.06525396731560729
-    }
+      "r2_within": 0.0652539673156074
+    },
+    "wild_cluster_bootstrap_p": {}
   },
   "M2_Threats_vs_Acts": {
     "model_name": "M2_Threats_vs_Acts",
@@ -66,72 +74,82 @@
     "n_obs": 664,
     "n_firms": 16,
     "t_periods": 42,
+    "df_small_t": 41,
     "bandwidth": 3,
     "r2_within": 0.08341817878433877,
     "estimator_used": "linearmodels.PanelOLS",
-    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=41)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
-      "gprt_z": 1.5170999354678039,
+      "gprt_z": 1.5170999354678043,
       "gpra_z": -0.8870602387310461,
-      "gprc_tur_x_bist": -1.4984015108214406,
-      "brent_chg_10": -0.05207034260891928,
-      "vix_z": -1.8117871416291669,
-      "tms29_regime": -8.090748112566624
+      "gprc_tur_x_bist": -1.498401510821441,
+      "brent_chg_10": -0.052070342608919476,
+      "vix_z": -1.8294989926906846,
+      "tms29_regime": -8.090748112566626
     },
     "std_errors": {
       "gprt_z": 0.4635443537883423,
-      "gpra_z": 0.6058628009598374,
+      "gpra_z": 0.6058628009598376,
       "gprc_tur_x_bist": 0.7678660473187573,
-      "brent_chg_10": 0.19959950863772846,
-      "vix_z": 0.6336579344812929,
-      "tms29_regime": 1.665376338778283
+      "brent_chg_10": 0.19959950863772843,
+      "vix_z": 0.6398525114829762,
+      "tms29_regime": 1.6653763387782827
     },
     "pvalues": {
-      "gprt_z": 0.0011218880299371191,
-      "gpra_z": 0.14364864778123157,
-      "gprc_tur_x_bist": 0.05144590834022321,
-      "brent_chg_10": 0.794273254013062,
-      "vix_z": 0.004384277889208799,
-      "tms29_regime": 1.4901076535647131e-06
+      "gprt_z": 0.002166010786025869,
+      "gpra_z": 0.15078497859294485,
+      "gprc_tur_x_bist": 0.05786638760241964,
+      "brent_chg_10": 0.795495494999894,
+      "vix_z": 0.006648205260961773,
+      "tms29_regime": 1.7678058444057054e-05
+    },
+    "pvalues_df_resid": {
+      "gprt_z": 0.0011218880299371163,
+      "gpra_z": 0.14364864778123165,
+      "gprc_tur_x_bist": 0.05144590834022318,
+      "brent_chg_10": 0.7942732540130613,
+      "vix_z": 0.0043842778892087915,
+      "tms29_regime": 1.4901076535647133e-06
     },
     "robustness_firm_clustered": {
       "params": {
-        "gprt_z": 1.5170999354678176,
-        "gpra_z": -0.8870602387310466,
-        "gprc_tur_x_bist": -1.498401510821442,
-        "brent_chg_10": -0.05207034260895957,
-        "vix_z": -1.8117871416291278,
-        "tms29_regime": -8.09074811256667
+        "gprt_z": 1.517099935467783,
+        "gpra_z": -0.8870602387310196,
+        "gprc_tur_x_bist": -1.4984015108214195,
+        "brent_chg_10": -0.052070342608921745,
+        "vix_z": -1.8294989926906822,
+        "tms29_regime": -8.090748112566654
       },
       "std_errors": {
-        "gprt_z": 0.3399141440603975,
-        "gpra_z": 0.7349552142049123,
-        "gprc_tur_x_bist": 0.6071652920937356,
-        "brent_chg_10": 0.3701422868522293,
-        "vix_z": 0.872834730471149,
-        "tms29_regime": 3.8602783839576085
+        "gprt_z": 0.33991414406039955,
+        "gpra_z": 0.7349552142049134,
+        "gprc_tur_x_bist": 0.6071652920937329,
+        "brent_chg_10": 0.3701422868522295,
+        "vix_z": 0.8813674760637266,
+        "tms29_regime": 3.860278383957604
       },
       "pvalues": {
-        "gprt_z": 0.00045555437298236493,
-        "gpra_z": 0.24613789800679428,
-        "gprc_tur_x_bist": 0.026108060566161374,
-        "brent_chg_10": 0.8899972102305534,
-        "vix_z": 0.05552733997157153,
-        "tms29_regime": 0.053466231526986686
+        "gprt_z": 0.0004555543729824819,
+        "gpra_z": 0.24613789800680871,
+        "gprc_tur_x_bist": 0.02610806056616272,
+        "brent_chg_10": 0.8899972102306329,
+        "vix_z": 0.05552733997156712,
+        "tms29_regime": 0.05346623152698696
       },
       "pvalues_asymptotic": {
-        "gprt_z": 8.07500246514394e-06,
-        "gpra_z": 0.22744823359535715,
-        "gprc_tur_x_bist": 0.013592185940458988,
-        "brent_chg_10": 0.8881254655010066,
-        "vix_z": 0.03791703123351895,
-        "tms29_regime": 0.03609127768775828
+        "gprt_z": 8.075002465148802e-06,
+        "gpra_z": 0.22744823359537203,
+        "gprc_tur_x_bist": 0.013592185940459998,
+        "brent_chg_10": 0.8881254655010873,
+        "vix_z": 0.03791703123351505,
+        "tms29_regime": 0.03609127768775843
       },
       "df_cluster": 15,
-      "r2_within": 0.08341817878433877
-    }
+      "r2_within": 0.08341817878433855
+    },
+    "wild_cluster_bootstrap_p": {}
   },
   "M3_BalanceSheet_Shield": {
     "model_name": "M3_BalanceSheet_Shield",
@@ -140,10 +158,11 @@
     "n_obs": 565,
     "n_firms": 16,
     "t_periods": 39,
+    "df_small_t": 38,
     "bandwidth": 3,
     "r2_within": 0.05646353116190761,
     "estimator_used": "linearmodels.PanelOLS",
-    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
@@ -169,6 +188,17 @@
       "tms29_regime": 1.352549855688655
     },
     "pvalues": {
+      "gprt_z": 0.02189573589284056,
+      "gpra_z": 0.6796006631797367,
+      "net_debt_to_ebitda_lag1": 0.00017681545195904704,
+      "cash_ratio_lag1": 0.8056988500786862,
+      "gpr_x_lev": 0.830623891086809,
+      "gpr_x_cash": 0.32702657381998357,
+      "gpr_x_export": 0.010236758570975292,
+      "brent_chg_10": 0.18258875943955197,
+      "tms29_regime": 0.03078692411784831
+    },
+    "pvalues_df_resid": {
       "gprt_z": 0.01717542510888924,
       "gpra_z": 0.6774246086633612,
       "net_debt_to_ebitda_lag1": 3.7515608476212323e-05,
@@ -226,7 +256,8 @@
       },
       "df_cluster": 15,
       "r2_within": 0.05646353116190761
-    }
+    },
+    "wild_cluster_bootstrap_p": {}
   },
   "M4_ROIC_Shield": {
     "model_name": "M4_ROIC_Shield",
@@ -235,10 +266,11 @@
     "n_obs": 560,
     "n_firms": 16,
     "t_periods": 39,
+    "df_small_t": 38,
     "bandwidth": 3,
     "r2_within": 0.1593110575460709,
     "estimator_used": "linearmodels.PanelOLS",
-    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
@@ -262,6 +294,16 @@
       "tms29_regime": 7.988154065023552
     },
     "pvalues": {
+      "gprt_z": 0.055105192735012375,
+      "gpra_z": 0.8735991614244519,
+      "net_debt_to_ebitda_lag1": 1.8759517238481468e-06,
+      "cash_ratio_lag1": 0.023448021902213387,
+      "gpr_x_lev": 0.14688184099897833,
+      "gpr_x_cash": 0.9186823014447605,
+      "brent_chg_10": 0.6101839557918263,
+      "tms29_regime": 8.343894965178837e-05
+    },
+    "pvalues_df_resid": {
       "gprt_z": 0.048336167548723864,
       "gpra_z": 0.8728111183811432,
       "net_debt_to_ebitda_lag1": 3.0322909533462945e-08,
@@ -314,6 +356,9 @@
       },
       "df_cluster": 15,
       "r2_within": 0.159311057546071
+    },
+    "wild_cluster_bootstrap_p": {
+      "gpr_x_lev": 0.142
     }
   },
   "M4_ROIC_TwoWay_FE": {
@@ -323,10 +368,11 @@
     "n_obs": 560,
     "n_firms": 16,
     "t_periods": 39,
+    "df_small_t": 38,
     "bandwidth": 3,
     "r2_within": 0.13496253015278037,
     "estimator_used": "linearmodels.PanelOLS",
-    "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+    "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38) [Two-Way FE]",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
@@ -344,6 +390,13 @@
       "tms29_regime": 6.951828543756834
     },
     "pvalues": {
+      "net_debt_to_ebitda_lag1": 9.787093434062207e-06,
+      "cash_ratio_lag1": 0.02338100099489651,
+      "gpr_x_lev": 0.02051667034639606,
+      "gpr_x_cash": 0.5954111207414562,
+      "tms29_regime": 0.00011444563873084439
+    },
+    "pvalues_df_resid": {
       "net_debt_to_ebitda_lag1": 4.887104958332055e-07,
       "cash_ratio_lag1": 0.018538653497222023,
       "gpr_x_lev": 0.01596923274635169,
@@ -381,6 +434,10 @@
       },
       "df_cluster": 15,
       "r2_within": 0.2634129229059192
+    },
+    "wild_cluster_bootstrap_p": {
+      "gpr_x_lev": 0.075,
+      "gpr_x_cash": 0.592
     }
   },
   "M5_US_Governance_NLP": {
@@ -390,10 +447,11 @@
     "n_obs": 231,
     "n_firms": 8,
     "t_periods": 39,
+    "df_small_t": 38,
     "bandwidth": 3,
     "r2_within": 0.24432538462173325,
     "estimator_used": "linearmodels.PanelOLS",
-    "cov_type": "Driscoll-Kraay (Bartlett)",
+    "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
     "fallback_triggered": false,
     "fallback_reason": null,
     "params": {
@@ -413,6 +471,14 @@
       "brent_chg_10": 0.44124067865638467
     },
     "pvalues": {
+      "gprt_z": 0.6449775637305213,
+      "gpra_z": 0.22273399778756736,
+      "net_debt_to_ebitda_lag1": 4.5108762810998296e-07,
+      "cash_ratio_lag1": 0.16660327046311937,
+      "gpr_x_gov": 0.6452257083463884,
+      "brent_chg_10": 0.6344725829231779
+    },
+    "pvalues_df_resid": {
       "gprt_z": 0.6427930736825053,
       "gpra_z": 0.21647188871251968,
       "net_debt_to_ebitda_lag1": 5.5337416855043865e-09,
@@ -455,6 +521,9 @@
       },
       "df_cluster": 7,
       "r2_within": 0.24432538462173325
+    },
+    "wild_cluster_bootstrap_p": {
+      "gpr_x_gov": 0.777
     }
   },
   "gpr_projection": {
@@ -482,10 +551,11 @@
         "n_obs": 557,
         "n_firms": 15,
         "t_periods": 39,
+        "df_small_t": 38,
         "bandwidth": 3,
         "r2_within": 0.06181302912600262,
         "estimator_used": "linearmodels.PanelOLS",
-        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
         "fallback_triggered": false,
         "fallback_reason": null,
         "params": {
@@ -511,6 +581,17 @@
           "tms29_regime": 1.3208571319551443
         },
         "pvalues": {
+          "gprt_z": 0.016453424766850255,
+          "gpra_z": 0.8601757532739513,
+          "net_debt_to_ebitda_lag1": 6.539469349284679e-06,
+          "cash_ratio_lag1": 0.7681656739156435,
+          "gpr_x_lev": 0.8434504570089292,
+          "gpr_x_cash": 0.3567981020190691,
+          "gpr_x_export": 0.011080799059260696,
+          "brent_chg_10": 0.18273525063467508,
+          "tms29_regime": 0.04484761429579797
+        },
+        "pvalues_df_resid": {
           "gprt_z": 0.012370459049127595,
           "gpra_z": 0.8593011576283016,
           "net_debt_to_ebitda_lag1": 2.489352299176778e-07,
@@ -569,6 +650,7 @@
           "df_cluster": 14,
           "r2_within": 0.06181302912600262
         },
+        "wild_cluster_bootstrap_p": {},
         "subsample_label": "Excl. Ford (Sparse 25.6% Debt Tag)"
       },
       "high_coverage_balanced": {
@@ -578,10 +660,11 @@
         "n_obs": 520,
         "n_firms": 14,
         "t_periods": 39,
+        "df_small_t": 38,
         "bandwidth": 3,
         "r2_within": 0.06587762069810377,
         "estimator_used": "linearmodels.PanelOLS",
-        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
         "fallback_triggered": false,
         "fallback_reason": null,
         "params": {
@@ -607,6 +690,17 @@
           "tms29_regime": 1.3035198824777379
         },
         "pvalues": {
+          "gprt_z": 0.016278170825377455,
+          "gpra_z": 0.8177207633637468,
+          "net_debt_to_ebitda_lag1": 8.657107046229154e-06,
+          "cash_ratio_lag1": 0.5390815180089714,
+          "gpr_x_lev": 0.9127569857879128,
+          "gpr_x_cash": 0.4821428604874324,
+          "gpr_x_export": 0.006653555359261415,
+          "brent_chg_10": 0.10562407344873448,
+          "tms29_regime": 0.09303280367509671
+        },
+        "pvalues_df_resid": {
           "gprt_z": 0.012239553623697157,
           "gpra_z": 0.816570948555062,
           "net_debt_to_ebitda_lag1": 4.0237192047910005e-07,
@@ -665,6 +759,7 @@
           "df_cluster": 13,
           "r2_within": 0.06587762069810399
         },
+        "wild_cluster_bootstrap_p": {},
         "subsample_label": "High-Coverage Balanced (14 Firms)"
       }
     },
@@ -676,10 +771,11 @@
         "n_obs": 556,
         "n_firms": 15,
         "t_periods": 39,
+        "df_small_t": 38,
         "bandwidth": 3,
         "r2_within": 0.15931464943917895,
         "estimator_used": "linearmodels.PanelOLS",
-        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
         "fallback_triggered": false,
         "fallback_reason": null,
         "params": {
@@ -703,6 +799,16 @@
           "tms29_regime": 7.983828932452789
         },
         "pvalues": {
+          "gprt_z": 0.05580625710876206,
+          "gpra_z": 0.8715358627624455,
+          "net_debt_to_ebitda_lag1": 1.9944502339981304e-06,
+          "cash_ratio_lag1": 0.023375919207011823,
+          "gpr_x_lev": 0.15076375539287107,
+          "gpr_x_cash": 0.9190850716631446,
+          "brent_chg_10": 0.6111255787528412,
+          "tms29_regime": 8.273734659406161e-05
+        },
+        "pvalues_df_resid": {
           "gprt_z": 0.049015707449579476,
           "gpra_z": 0.8707348629244647,
           "net_debt_to_ebitda_lag1": 3.3797773379193e-08,
@@ -756,6 +862,7 @@
           "df_cluster": 14,
           "r2_within": 0.15931464943917928
         },
+        "wild_cluster_bootstrap_p": {},
         "subsample_label": "Excl. Ford (Sparse 25.6% Debt Tag)"
       },
       "high_coverage_balanced": {
@@ -765,10 +872,11 @@
         "n_obs": 519,
         "n_firms": 14,
         "t_periods": 39,
+        "df_small_t": 38,
         "bandwidth": 3,
         "r2_within": 0.1559538616530487,
         "estimator_used": "linearmodels.PanelOLS",
-        "cov_type": "Driscoll-Kraay (Bartlett)",
+        "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
         "fallback_triggered": false,
         "fallback_reason": null,
         "params": {
@@ -792,6 +900,16 @@
           "tms29_regime": 8.057762065321663
         },
         "pvalues": {
+          "gprt_z": 0.08925070547197915,
+          "gpra_z": 0.9370966198640116,
+          "net_debt_to_ebitda_lag1": 2.4205952330549764e-06,
+          "cash_ratio_lag1": 0.047211117577781854,
+          "gpr_x_lev": 0.1587531668581147,
+          "gpr_x_cash": 0.9630428421840092,
+          "brent_chg_10": 0.7139377470322603,
+          "tms29_regime": 9.862901967786258e-05
+        },
+        "pvalues_df_resid": {
           "gprt_z": 0.08178334203743486,
           "gpra_z": 0.9367116945185009,
           "net_debt_to_ebitda_lag1": 4.8662335508706e-08,
@@ -845,6 +963,7 @@
           "df_cluster": 13,
           "r2_within": 0.15595386165304914
         },
+        "wild_cluster_bootstrap_p": {},
         "subsample_label": "High-Coverage Balanced (14 Firms)"
       }
     },
@@ -856,10 +975,11 @@
         "n_obs": 556,
         "n_firms": 15,
         "t_periods": 39,
+        "df_small_t": 38,
         "bandwidth": 3,
         "r2_within": 0.13485934546964917,
         "estimator_used": "linearmodels.PanelOLS",
-        "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+        "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38) [Two-Way FE]",
         "fallback_triggered": false,
         "fallback_reason": null,
         "params": {
@@ -877,6 +997,13 @@
           "tms29_regime": 6.943911074373868
         },
         "pvalues": {
+          "net_debt_to_ebitda_lag1": 1.029121341858948e-05,
+          "cash_ratio_lag1": 0.023680051744432287,
+          "gpr_x_lev": 0.02054197261328444,
+          "gpr_x_cash": 0.596676007868515,
+          "tms29_regime": 0.00011282418619742688
+        },
+        "pvalues_df_resid": {
           "net_debt_to_ebitda_lag1": 5.307078717455414e-07,
           "cash_ratio_lag1": 0.018811099008879523,
           "gpr_x_lev": 0.015993932069272215,
@@ -915,6 +1042,7 @@
           "df_cluster": 14,
           "r2_within": 0.26356290482524625
         },
+        "wild_cluster_bootstrap_p": {},
         "subsample_label": "Excl. Ford (Sparse 25.6% Debt Tag)"
       },
       "high_coverage_balanced": {
@@ -924,10 +1052,11 @@
         "n_obs": 519,
         "n_firms": 14,
         "t_periods": 39,
+        "df_small_t": 38,
         "bandwidth": 3,
         "r2_within": 0.13163255659839757,
         "estimator_used": "linearmodels.PanelOLS",
-        "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+        "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38) [Two-Way FE]",
         "fallback_triggered": false,
         "fallback_reason": null,
         "params": {
@@ -945,6 +1074,13 @@
           "tms29_regime": 7.0258166460441425
         },
         "pvalues": {
+          "net_debt_to_ebitda_lag1": 1.2175372289951028e-05,
+          "cash_ratio_lag1": 0.027689105207800095,
+          "gpr_x_lev": 0.018612212021608458,
+          "gpr_x_cash": 0.586685054505585,
+          "tms29_regime": 0.00014074568538805288
+        },
+        "pvalues_df_resid": {
           "net_debt_to_ebitda_lag1": 7.113862912528133e-07,
           "cash_ratio_lag1": 0.022494846263854066,
           "gpr_x_lev": 0.014309391567240827,
@@ -983,6 +1119,7 @@
           "df_cluster": 13,
           "r2_within": 0.2614927192708486
         },
+        "wild_cluster_bootstrap_p": {},
         "subsample_label": "High-Coverage Balanced (14 Firms)"
       }
     },
@@ -1011,10 +1148,11 @@
       "n_obs": 602,
       "n_firms": 16,
       "t_periods": 40,
+      "df_small_t": 39,
       "bandwidth": 3,
       "r2_within": 0.1651704825358834,
       "estimator_used": "linearmodels.PanelOLS",
-      "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=39) [Two-Way FE]",
       "fallback_triggered": false,
       "fallback_reason": null,
       "params": {
@@ -1032,6 +1170,13 @@
         "tms29_regime": 3.9310829533171727
       },
       "pvalues": {
+        "net_debt_to_cap_lag1": 1.0922831801623607e-05,
+        "cash_ratio_lag1": 0.006528677798002681,
+        "gpr_x_nd_cap": 0.06396790398837557,
+        "gpr_x_cash": 0.09182888850102773,
+        "tms29_regime": 4.553747736142727e-08
+      },
+      "pvalues_df_resid": {
         "net_debt_to_cap_lag1": 6.250169560746411e-07,
         "cash_ratio_lag1": 0.004211427069949528,
         "gpr_x_nd_cap": 0.05710909783617904,
@@ -1070,6 +1215,7 @@
         "df_cluster": 15,
         "r2_within": 0.31523263566854276
       },
+      "wild_cluster_bootstrap_p": {},
       "check_label": "Pure Stock Leverage (Net Debt/Cap, Two-Way FE)",
       "target_var": "gpr_x_nd_cap"
     },
@@ -1080,10 +1226,11 @@
       "n_obs": 560,
       "n_firms": 16,
       "t_periods": 39,
+      "df_small_t": 38,
       "bandwidth": 3,
       "r2_within": 0.0922725101476648,
       "estimator_used": "linearmodels.PanelOLS",
-      "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38) [Two-Way FE]",
       "fallback_triggered": false,
       "fallback_reason": null,
       "params": {
@@ -1101,6 +1248,13 @@
         "tms29_regime": 8.414186090899108
       },
       "pvalues": {
+        "net_debt_to_ebitda_lag1": 1.5895386639752034e-05,
+        "cash_ratio_lag1": 0.23042695358880713,
+        "gpr_x_lev": 0.04758958834653404,
+        "gpr_x_cash": 0.46336038772593774,
+        "tms29_regime": 8.506829626584589e-05
+      },
+      "pvalues_df_resid": {
         "net_debt_to_ebitda_lag1": 1.0545065434596818e-06,
         "cash_ratio_lag1": 0.22348805297593463,
         "gpr_x_lev": 0.04115106163434114,
@@ -1139,6 +1293,7 @@
         "df_cluster": 15,
         "r2_within": 0.21118789268207083
       },
+      "wild_cluster_bootstrap_p": {},
       "check_label": "Standalone Quarterly ROIC (Zero TTM Overlap, Two-Way FE)",
       "target_var": "gpr_x_lev"
     },
@@ -1149,10 +1304,11 @@
       "n_obs": 559,
       "n_firms": 16,
       "t_periods": 39,
+      "df_small_t": 38,
       "bandwidth": 3,
       "r2_within": 0.10427129553116432,
       "estimator_used": "linearmodels.PanelOLS",
-      "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38) [Two-Way FE]",
       "fallback_triggered": false,
       "fallback_reason": null,
       "params": {
@@ -1170,6 +1326,13 @@
         "tms29_regime": 8.541620794265393
       },
       "pvalues": {
+        "net_debt_to_ebitda_lag1": 2.7138364864148985e-06,
+        "cash_ratio_lag1": 0.029653327969609306,
+        "gpr_x_lev": 0.02130936091593136,
+        "gpr_x_cash": 0.8243987448046609,
+        "tms29_regime": 0.0071554318781664045
+      },
+      "pvalues_df_resid": {
         "net_debt_to_ebitda_lag1": 5.8947522716048784e-08,
         "cash_ratio_lag1": 0.024267344979017953,
         "gpr_x_lev": 0.016677639932527726,
@@ -1208,6 +1371,7 @@
         "df_cluster": 15,
         "r2_within": 0.27814773235102286
       },
+      "wild_cluster_bootstrap_p": {},
       "check_label": "Average Invested Capital ROIC (Two-Way FE)",
       "target_var": "gpr_x_lev"
     },
@@ -1218,10 +1382,11 @@
       "n_obs": 518,
       "n_firms": 16,
       "t_periods": 36,
+      "df_small_t": 35,
       "bandwidth": 3,
       "r2_within": 0.096238060412141,
       "estimator_used": "linearmodels.PanelOLS",
-      "cov_type": "Driscoll-Kraay (Bartlett) [Two-Way FE]",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=35) [Two-Way FE]",
       "fallback_triggered": false,
       "fallback_reason": null,
       "params": {
@@ -1239,6 +1404,13 @@
         "tms29_regime": 7.359744261779107
       },
       "pvalues": {
+        "net_debt_to_ebitda_lag4": 0.19691994615871478,
+        "cash_ratio_lag4": 0.1701222295446189,
+        "gpr_x_lev_lag4": 0.24574649795926742,
+        "gpr_x_cash_lag4": 0.09220178682406875,
+        "tms29_regime": 8.390294105457164e-05
+      },
+      "pvalues_df_resid": {
         "net_debt_to_ebitda_lag4": 0.18901984373203282,
         "cash_ratio_lag4": 0.16198969850516787,
         "gpr_x_lev_lag4": 0.23839293152005725,
@@ -1277,6 +1449,7 @@
         "df_cluster": 15,
         "r2_within": 0.2352560146740783
       },
+      "wild_cluster_bootstrap_p": {},
       "check_label": "4-Quarter Lagged Leverage (t-4, Zero Overlap, Two-Way FE)",
       "target_var": "gpr_x_lev_lag4"
     }
@@ -1292,119 +1465,119 @@
       "clust_p_lt_05_count": 11,
       "clust_p_lt_10_count": 14,
       "most_influential_firm": "RTX",
-      "worst_dk_p": 0.216,
+      "worst_dk_p": 0.223,
       "worst_clust_p": 0.255,
       "by_firm": [
         {
           "dropped_ticker": "ASELS",
           "n_obs": 521,
           "coef": -0.8824,
-          "dk_p": 0.0285,
+          "dk_p": 0.0342,
           "clust_p": 0.0603
         },
         {
           "dropped_ticker": "DAL",
           "n_obs": 525,
           "coef": -0.9495,
-          "dk_p": 0.0162,
+          "dk_p": 0.0208,
           "clust_p": 0.0127
         },
         {
           "dropped_ticker": "EREGL",
           "n_obs": 521,
           "coef": -1.0261,
-          "dk_p": 0.0122,
+          "dk_p": 0.0162,
           "clust_p": 0.0084
         },
         {
           "dropped_ticker": "F",
           "n_obs": 556,
           "coef": -0.8837,
-          "dk_p": 0.016,
+          "dk_p": 0.0205,
           "clust_p": 0.0271
         },
         {
           "dropped_ticker": "FROTO",
           "n_obs": 521,
           "coef": -0.8003,
-          "dk_p": 0.0286,
+          "dk_p": 0.0343,
           "clust_p": 0.0335
         },
         {
           "dropped_ticker": "LMT",
           "n_obs": 521,
           "coef": -0.968,
-          "dk_p": 0.0082,
+          "dk_p": 0.0115,
           "clust_p": 0.0188
         },
         {
           "dropped_ticker": "NUE",
           "n_obs": 521,
           "coef": -0.9241,
-          "dk_p": 0.0127,
+          "dk_p": 0.0168,
           "clust_p": 0.0269
         },
         {
           "dropped_ticker": "OTKAR",
           "n_obs": 521,
           "coef": -1.0472,
-          "dk_p": 0.0011,
+          "dk_p": 0.0022,
           "clust_p": 0.0273
         },
         {
           "dropped_ticker": "PETKM",
           "n_obs": 535,
           "coef": -0.8541,
-          "dk_p": 0.0137,
+          "dk_p": 0.018,
           "clust_p": 0.0189
         },
         {
           "dropped_ticker": "PGSUS",
           "n_obs": 521,
           "coef": -0.8109,
-          "dk_p": 0.0252,
+          "dk_p": 0.0307,
           "clust_p": 0.0363
         },
         {
           "dropped_ticker": "RTX",
           "n_obs": 521,
           "coef": -0.5551,
-          "dk_p": 0.216,
+          "dk_p": 0.223,
           "clust_p": 0.255
         },
         {
           "dropped_ticker": "THYAO",
           "n_obs": 521,
           "coef": -0.8873,
-          "dk_p": 0.0172,
+          "dk_p": 0.0218,
           "clust_p": 0.0296
         },
         {
           "dropped_ticker": "TUPRS",
           "n_obs": 523,
           "coef": -0.6899,
-          "dk_p": 0.0623,
+          "dk_p": 0.0693,
           "clust_p": 0.0744
         },
         {
           "dropped_ticker": "UAL",
           "n_obs": 526,
           "coef": -0.9052,
-          "dk_p": 0.0614,
+          "dk_p": 0.0685,
           "clust_p": 0.07
         },
         {
           "dropped_ticker": "VLO",
           "n_obs": 523,
           "coef": -0.8376,
-          "dk_p": 0.0386,
+          "dk_p": 0.0449,
           "clust_p": 0.1049
         },
         {
           "dropped_ticker": "XOM",
           "n_obs": 523,
           "coef": -0.8915,
-          "dk_p": 0.0143,
+          "dk_p": 0.0186,
           "clust_p": 0.0331
         }
       ]
@@ -1419,119 +1592,119 @@
       "clust_p_lt_05_count": 2,
       "clust_p_lt_10_count": 3,
       "most_influential_firm": "RTX",
-      "worst_dk_p": 0.3826,
+      "worst_dk_p": 0.3876,
       "worst_clust_p": 0.4285,
       "by_firm": [
         {
           "dropped_ticker": "ASELS",
           "n_obs": 521,
           "coef": -0.5323,
-          "dk_p": 0.2232,
+          "dk_p": 0.2302,
           "clust_p": 0.2017
         },
         {
           "dropped_ticker": "DAL",
           "n_obs": 525,
           "coef": -0.6891,
-          "dk_p": 0.0794,
+          "dk_p": 0.0868,
           "clust_p": 0.0408
         },
         {
           "dropped_ticker": "EREGL",
           "n_obs": 521,
           "coef": -0.8578,
-          "dk_p": 0.0284,
+          "dk_p": 0.0341,
           "clust_p": 0.005
         },
         {
           "dropped_ticker": "F",
           "n_obs": 556,
           "coef": -0.5653,
-          "dk_p": 0.1431,
+          "dk_p": 0.1508,
           "clust_p": 0.1119
         },
         {
           "dropped_ticker": "FROTO",
           "n_obs": 521,
           "coef": -0.5121,
-          "dk_p": 0.1093,
+          "dk_p": 0.1169,
           "clust_p": 0.1354
         },
         {
           "dropped_ticker": "LMT",
           "n_obs": 521,
           "coef": -0.5846,
-          "dk_p": 0.1261,
+          "dk_p": 0.1338,
           "clust_p": 0.0936
         },
         {
           "dropped_ticker": "NUE",
           "n_obs": 521,
           "coef": -0.5734,
-          "dk_p": 0.1545,
+          "dk_p": 0.162,
           "clust_p": 0.1171
         },
         {
           "dropped_ticker": "OTKAR",
           "n_obs": 521,
           "coef": -0.6341,
-          "dk_p": 0.0674,
+          "dk_p": 0.0746,
           "clust_p": 0.1416
         },
         {
           "dropped_ticker": "PETKM",
           "n_obs": 535,
           "coef": -0.5565,
-          "dk_p": 0.1413,
+          "dk_p": 0.1489,
           "clust_p": 0.1022
         },
         {
           "dropped_ticker": "PGSUS",
           "n_obs": 521,
           "coef": -0.5437,
-          "dk_p": 0.1706,
+          "dk_p": 0.178,
           "clust_p": 0.1402
         },
         {
           "dropped_ticker": "RTX",
           "n_obs": 521,
           "coef": -0.3685,
-          "dk_p": 0.3826,
+          "dk_p": 0.3876,
           "clust_p": 0.4285
         },
         {
           "dropped_ticker": "THYAO",
           "n_obs": 521,
           "coef": -0.5736,
-          "dk_p": 0.1348,
+          "dk_p": 0.1424,
           "clust_p": 0.1115
         },
         {
           "dropped_ticker": "TUPRS",
           "n_obs": 523,
           "coef": -0.4024,
-          "dk_p": 0.3607,
+          "dk_p": 0.366,
           "clust_p": 0.2678
         },
         {
           "dropped_ticker": "UAL",
           "n_obs": 526,
           "coef": -0.5935,
-          "dk_p": 0.2142,
+          "dk_p": 0.2212,
           "clust_p": 0.1903
         },
         {
           "dropped_ticker": "VLO",
           "n_obs": 523,
           "coef": -0.5247,
-          "dk_p": 0.203,
+          "dk_p": 0.2102,
           "clust_p": 0.2419
         },
         {
           "dropped_ticker": "XOM",
           "n_obs": 523,
           "coef": -0.5596,
-          "dk_p": 0.1475,
+          "dk_p": 0.1551,
           "clust_p": 0.1203
         }
       ]
@@ -1571,53 +1744,53 @@
     "Defense": {
       "n_obs": 156,
       "n_firms": 4,
-      "cov_type": "Driscoll-Kraay (Bartlett)",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
       "r2_within": 0.0871748301013241,
       "pvalues": {
-        "gprt_z": 0.8455044112561978,
-        "gpra_z": 0.0017762026344472703,
-        "brent_chg_10": 0.0053519991910466165,
-        "gpr_x_lev": 0.231235405703668,
-        "gpr_x_cash": 0.6140061754936187
+        "gprt_z": 0.8462748615052269,
+        "gpra_z": 0.002900897119822956,
+        "brent_chg_10": 0.007452160414341326,
+        "gpr_x_lev": 0.2367404753629339,
+        "gpr_x_cash": 0.6161684760967283
       }
     },
     "Aviation": {
       "n_obs": 147,
       "n_firms": 4,
-      "cov_type": "Driscoll-Kraay (Bartlett)",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
       "r2_within": 0.006446647678391426,
       "pvalues": {
-        "gprt_z": 0.4498163029683357,
-        "gpra_z": 0.8230186434160275,
-        "brent_chg_10": 0.8971390989836203,
-        "gpr_x_lev": 0.8646387225676717,
-        "gpr_x_cash": 0.8331680147931573
+        "gprt_z": 0.4531986568917999,
+        "gpra_z": 0.8238877228894445,
+        "brent_chg_10": 0.8976336469317143,
+        "gpr_x_lev": 0.8652947288612285,
+        "gpr_x_cash": 0.8339843837960069
       }
     },
     "Energy": {
       "n_obs": 137,
       "n_firms": 4,
-      "cov_type": "Driscoll-Kraay (Bartlett)",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
       "r2_within": 0.06455912910929629,
       "pvalues": {
-        "gprt_z": 0.7192266170908309,
-        "gpra_z": 0.0024791831646001714,
-        "brent_chg_10": 0.6754838405930063,
-        "gpr_x_lev": 0.948254988838436,
-        "gpr_x_cash": 0.2201897931248009
+        "gprt_z": 0.7206277371043384,
+        "gpra_z": 0.003764509983727853,
+        "brent_chg_10": 0.6771432550892851,
+        "gpr_x_lev": 0.9484944315965355,
+        "gpr_x_cash": 0.22550077810536165
       }
     },
     "Industrials": {
       "n_obs": 125,
       "n_firms": 4,
-      "cov_type": "Driscoll-Kraay (Bartlett)",
+      "cov_type": "Driscoll-Kraay (Bartlett, df=T-1=38)",
       "r2_within": 0.21953016168383965,
       "pvalues": {
-        "gprt_z": 0.21607034438791595,
-        "gpra_z": 0.006226973635338456,
-        "brent_chg_10": 0.00663458219950836,
-        "gpr_x_lev": 0.037806527287675674,
-        "gpr_x_cash": 0.8817344767223417
+        "gprt_z": 0.22118118587245966,
+        "gpra_z": 0.008270001177458443,
+        "brent_chg_10": 0.008747119633787385,
+        "gpr_x_lev": 0.0423288724047965,
+        "gpr_x_cash": 0.8822640580284664
       }
     }
   },

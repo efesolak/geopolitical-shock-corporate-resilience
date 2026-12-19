@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.3 Final — Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform
+GeoFin Resilience Engine v4.0 Final — Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform
 Run with: streamlit run app/streamlit_app.py
 """
 
@@ -102,7 +102,7 @@ def run_app() -> None:
     import plotly.graph_objects as go
     import streamlit as st
 
-    st.set_page_config(page_title="GeoFin Resilience Engine v3.3 | Financial Intelligence & Risk Platform", page_icon="🛡️", layout="wide")
+    st.set_page_config(page_title="GeoFin Resilience Engine v4.0 | Financial Intelligence & Risk Platform", page_icon="🛡️", layout="wide")
 
     @st.cache_data(ttl=300)
     def _cached_workspace() -> dict[str, Any]:
@@ -211,6 +211,8 @@ def run_app() -> None:
         st.header(t("sb_exp_hdr", lang))
         include_m5_gov = st.checkbox(t("sb_m5_toggle", lang), value=False)
         gov_score = st.slider(t("sb_gov_slider", lang, max_g=gov_max_obs), 0.0, float(gov_slider_max), float(gov_med), 0.1, disabled=(not include_m5_gov))
+        st.divider()
+        st.caption(t("legal_sidebar_note", lang))
 
     raw_lev_for_sim = base_ent["raw_net_debt_ebitda"] if sel_ticker else net_debt_ebitda
     raw_roic_for_sim = base_ent["raw_roic"] if sel_ticker else base_roic
@@ -275,6 +277,7 @@ def run_app() -> None:
         c4.metric(t("kpi_ebitda", lang), f"{sim['stressed_ebitda']:.1f}%", f"{sim['total_ebitda_delta']:+.2f} pp")
         c5.metric(t("kpi_wc", lang), f"${sim['wc_need_m']:.1f}M", f"{'Faiz' if is_tr else 'Int'} +${sim['extra_interest_m']:.1f}M")
         c6.metric(t("kpi_cash_post", lang), f"{sim['post_cash_ratio']:.2f}x", f"{'Borç/FAVÖK' if is_tr else 'ND/EB'}: {sim['post_leverage_display']}")
+        st.caption(t("tier_heuristic_note", lang))
 
         m4_tw_p = bundle.get("m4_twoway") or bundle["m4"]
         m4_dk = m4_tw_meta.get("pvalues", {})
@@ -284,7 +287,7 @@ def run_app() -> None:
             "layer_notice_body", lang,
             n_m4=m4_tw_meta.get("n_obs", 560), b_lev=float(m4_tw_p.get("gpr_x_lev", -0.874)),
             w_gprt=float(gpr_p.get("w_gprt", 0.6249)), w_gpra=float(gpr_p.get("w_gpra", 0.4616)), r2=float(gpr_p.get("r2", 0.9956)),
-            p_lev_dk=_fmt_p(m4_dk, "gpr_x_lev"), p_lev_fc=_fmt_p(m4_fc, "gpr_x_lev"), p_cash_dk=_fmt_p(m4_dk, "gpr_x_cash"),
+            p_lev_dk=_fmt_p(m4_dk, "gpr_x_lev"), p_lev_fc=_fmt_p(m4_fc, "gpr_x_lev"), p_lev_wcb=_fmt_p(m4_tw_meta.get("wcb_pvalues", {}), "gpr_x_lev"), p_cash_dk=_fmt_p(m4_dk, "gpr_x_cash"),
             nwc_pct=sim["nwc_cogs_factor"] * 100.0, flt_pct=sim["floating_debt_share"] * 100.0,
         ))
 
@@ -342,11 +345,11 @@ def run_app() -> None:
             lofo = bundle.get("lofo_sensitivity", {}).get("M4_ROIC_TwoWay_FE", {})
             rob_rows = []
             if m4_tw_meta:
-                rob_rows.append({"Test": "Primary: M4 Two-Way FE (Firm + Quarter FE)", "N": m4_tw_meta.get("n_obs"), "Coef": round(float(m4_tw_p.get("gpr_x_lev", 0)), 3), "DK p": round(float(m4_dk.get("gpr_x_lev", 1)), 4), "Small-Cluster t p": round(float(m4_fc.get("gpr_x_lev", 1)), 4), "Within R²": round(float(m4_tw_meta.get("r2_within", 0)), 3)})
-            for zk in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "lag4_leverage_twoway"):
+                rob_rows.append({"Test": "Primary: M4 Two-Way FE (Firm + Quarter FE)", "N": m4_tw_meta.get("n_obs"), "Coef": round(float(m4_tw_p.get("gpr_x_lev", 0)), 3), "DK p (df=T-1)": round(float(m4_dk.get("gpr_x_lev", 1)), 4), "Small-Cluster t p": round(float(m4_fc.get("gpr_x_lev", 1)), 4), "Wild Bootstrap p": m4_tw_meta.get("wcb_pvalues", {}).get("gpr_x_lev", "—"), "Within R²": round(float(m4_tw_meta.get("r2_within", 0)), 3)})
+            for zk in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "reported_ebit_only_twoway", "lag4_leverage_twoway"):
                 if zk in zo:
                     zr = zo[zk]; tv = zr["target_var"]; fcz = zr.get("robustness_firm_clustered") or {}
-                    rob_rows.append({"Test": zr["check_label"], "N": zr["n_obs"], "Coef": round(float(zr["params"].get(tv, 0)), 3), "DK p": round(float(zr["pvalues"].get(tv, 1)), 4), "Small-Cluster t p": round(float(fcz.get("pvalues", {}).get(tv, 1)), 4), "Within R²": round(float(zr.get("r2_within", 0)), 3)})
+                    rob_rows.append({"Test": zr["check_label"], "N": zr["n_obs"], "Coef": round(float(zr["params"].get(tv, 0)), 3), "DK p (df=T-1)": round(float(zr["pvalues"].get(tv, 1)), 4), "Small-Cluster t p": round(float(fcz.get("pvalues", {}).get(tv, 1)), 4), "Wild Bootstrap p": "—", "Within R²": round(float(zr.get("r2_within", 0)), 3)})
             if rob_rows:
                 st.dataframe(pd.DataFrame(rob_rows), use_container_width=True, hide_index=True)
             if lofo:
@@ -453,8 +456,9 @@ def run_app() -> None:
             fig_sb = px.bar(sub_sec, x="event_label", y=firm_col, color="market", barmode="group", color_discrete_map={"BIST": "#B81D24", "US": "#1B365D"}, text_auto=".1f", labels={"market": "Piyasa" if is_tr else "Market", "event_label": ""})
             st.plotly_chart(_style_plotly(fig_sb, y_title=f"{sec_label(sec_focus, lang)} CAR (%)", height=350), use_container_width=True)
 
-            with st.expander("Olay-Tarihi Portföy Kümelenme Testi (Kolari–Pynnönen, n=6 Bağımsız Kriz)" if is_tr else "Event-Date Portfolio Clustering Check (Kolari–Pynnönen, n=6 Independent Events)"):
-                st.dataframe(compute_event_portfolio_robustness(ev_firm), use_container_width=True, hide_index=True)
+            with st.expander("Yatay-Kesit Bağımlılık Testleri: Jaffe (1974) n=6 Portföy & Kolari–Pynnönen (2010) ADJ-BMP t_KP" if is_tr else "Cross-Sectional Dependence Tests: Jaffe (1974) n=6 Event-Portfolio & Kolari–Pynnönen (2010) ADJ-BMP t_KP"):
+                ep_disp = ws["ev_portfolio"] if (not ws.get("ev_portfolio", pd.DataFrame()).empty) else compute_event_portfolio_robustness(ev_firm)
+                st.dataframe(ep_disp, use_container_width=True, hide_index=True)
             with st.expander("Sektör & Piyasa Çoklu Test Tablosu (BH FDR & Bonferroni)" if is_tr else "Sector × Market Multiple-Testing Summary (BH FDR & Bonferroni)"):
                 st.dataframe(ev_sector.round(4), use_container_width=True, hide_index=True)
 
@@ -561,7 +565,7 @@ def run_app() -> None:
         st.markdown("#### " + ("Senaryo Özeti & Veri Güvenilirlik Denetimi" if is_tr else "Scenario Preview & Data Reliability Audit"))
         st.dataframe(_localize_3case_df(three_case_df, is_tr), use_container_width=True, hide_index=True)
         if not quality.empty:
-            with st.expander("16 Şirket Otomatik Veri Kalitesi Denetimi (v3.3)" if is_tr else "16-Company Automated Data Quality Audit (v3.3)"):
+            with st.expander("16 Şirket Otomatik Veri Kalitesi Denetimi (v4.0)" if is_tr else "16-Company Automated Data Quality Audit (v4.0)"):
                 st.dataframe(quality, use_container_width=True, hide_index=True)
 
     with tab_ask:
@@ -601,6 +605,12 @@ def run_app() -> None:
                     st.dataframe(res_q["table"], use_container_width=True, hide_index=True)
                 if res_q.get("sources"):
                     st.caption(f"**{'Doğrulanan Kaynaklar' if is_tr else 'Verified Data Sources'}:** " + ", ".join(f"`{s}`" for s in res_q["sources"]))
+
+    # Persistent Legal, SPK/SEC & Non-Causality Disclaimer Footer (visible across all 7 tabs)
+    st.divider()
+    with st.container(border=True):
+        st.markdown(f"##### {t('legal_footer_hdr', lang)}")
+        st.caption(t("legal_footer_body", lang))
 
 
 if __name__ == "__main__":

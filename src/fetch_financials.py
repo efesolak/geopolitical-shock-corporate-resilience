@@ -1,5 +1,5 @@
 """
-Market Prices, 10-Year Quarterly Financials & 10-K Risk Text Fetcher (v3.3 Audit-Hardened)
+Market Prices, 10-Year Quarterly Financials & 10-K Risk Text Fetcher (v4.0 Verified)
 Upgrades in v2.1:
   - Turkish Unicode-safe matching (fixes Python 'İ'/'I'/'ı' case-folding mismatch on BIST tables)
   - 25s HTTP timeout patch + automatic retry for Is Yatirim (eliminates 10s read timeouts)
@@ -237,6 +237,8 @@ def parse_bist_financial_table(
             "revenue_usd": q_vals.get("revenue", np.nan) * scale,
             "gross_profit_usd": q_vals.get("gross_profit", np.nan) * scale,
             "operating_income_usd": q_vals.get("operating_income", np.nan) * scale,
+            "operating_income_reported_usd": q_vals.get("operating_income", np.nan) * scale,
+            "ebit_derived_flag": 0,
             "depreciation_usd": abs(q_vals.get("depreciation", np.nan)) * scale if pd.notna(q_vals.get("depreciation")) else np.nan,
             "net_income_usd": q_vals.get("net_income", np.nan) * scale,
             "interest_expense_usd": abs(q_vals.get("interest_expense", np.nan)) * scale if pd.notna(q_vals.get("interest_expense")) else np.nan,
@@ -408,14 +410,20 @@ US_GAAP_STOCK_TAGS = {
 }
 
 
-def _sec_headers() -> dict[str, str]:
+def _validate_sec_user_agent() -> str:
+    """Enforce SEC Fair Access Policy: block live SEC API requests unless a real contact header is configured."""
     ua = os.environ.get("SEC_USER_AGENT", "").strip() or getattr(config, "SEC_USER_AGENT", "").strip()
-    if not ua or "example.com" in ua.lower() or "geofin-open-project.org" in ua.lower():
-        logger.warning(
-            "SEC_USER_AGENT appears unset or uses a placeholder address. "
-            "Set environment variable SEC_USER_AGENT='YourName YourEmail@domain.com' per SEC Fair Access Policy."
+    bad_tokens = ("example.com", "geofin-open-project.org", "placeholder", "your@email", "set-sec_user_agent")
+    if not ua or "@" not in ua or any(tok in ua.lower() for tok in bad_tokens):
+        raise RuntimeError(
+            "Valid SEC_USER_AGENT is required for live SEC EDGAR requests per SEC Fair Access Policy. "
+            "Set environment variable SEC_USER_AGENT='FullName RealEmail@domain.com' before running --live."
         )
-    return {"User-Agent": ua, "Accept-Encoding": "gzip, deflate"}
+    return ua
+
+
+def _sec_headers() -> dict[str, str]:
+    return {"User-Agent": _validate_sec_user_agent(), "Accept-Encoding": "gzip, deflate"}
 
 
 def fetch_sec_cik_map() -> dict[str, int]:
@@ -568,13 +576,16 @@ def parse_sec_companyfacts(facts_json: dict[str, Any], comp: dict[str, Any]) -> 
         if pd.isna(rev) and pd.isna(ta):
             continue
 
-        # Standard institutional EBIT derivation when OperatingIncomeLoss tag is omitted (e.g., XOM, NUE)
-        opinc = metric_series["operating_income"].get(q, np.nan)
+        # Preserve strictly reported OperatingIncomeLoss separately from PreTax+Interest proxy (e.g., XOM)
+        opinc_reported = metric_series["operating_income"].get(q, np.nan)
+        opinc = opinc_reported
+        ebit_derived_flag = 0
         if pd.isna(opinc):
             pretax = metric_series["pretax_income"].get(q, np.nan)
-            int_exp = metric_series["interest_expense"].get(q, 0.0)
+            int_exp = metric_series["interest_expense"].get(q, np.nan)
             if pd.notna(pretax):
                 opinc = pretax + (abs(int_exp) if pd.notna(int_exp) else 0.0)
+                ebit_derived_flag = 1
 
         st_d = metric_series["short_term_debt"].get(q, np.nan)
         lt_d = metric_series["long_term_debt"].get(q, np.nan)
@@ -605,6 +616,8 @@ def parse_sec_companyfacts(facts_json: dict[str, Any], comp: dict[str, Any]) -> 
             "revenue_usd": rev,
             "gross_profit_usd": metric_series["gross_profit"].get(q, np.nan),
             "operating_income_usd": opinc,
+            "operating_income_reported_usd": opinc_reported,
+            "ebit_derived_flag": ebit_derived_flag,
             "depreciation_usd": abs(dep) if pd.notna(dep) else np.nan,
             "net_income_usd": metric_series["net_income"].get(q, np.nan),
             "interest_expense_usd": abs(metric_series["interest_expense"].get(q, np.nan)) if pd.notna(metric_series["interest_expense"].get(q, np.nan)) else np.nan,
@@ -668,7 +681,7 @@ def fetch_us_financials_and_risk_nlp(enable_nlp: bool = True) -> tuple[pd.DataFr
     if enable_nlp:
         try:
             from edgar import Company, set_identity
-            set_identity(os.environ.get("SEC_USER_AGENT", "").strip() or config.SEC_USER_AGENT)
+            set_identity(_validate_sec_user_agent())
             for comp in us_companies:
                 ticker = comp["ticker"]
                 logger.info("Scoring SEC 10-K Item 1A Risk Factors NLP for %s", ticker)

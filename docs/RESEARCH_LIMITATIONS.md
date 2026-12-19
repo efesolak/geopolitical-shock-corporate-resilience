@@ -1,4 +1,4 @@
-# Research Limitations, Biases & Methodological Boundaries (GeoFin v3.3)
+# Research Limitations, Biases & Methodological Boundaries (GeoFin v4.0)
 
 GeoFin is designed for transparent empirical analysis and boardroom scenario sensitivity. Users, reviewers, and interview stakeholders should explicitly account for the following boundaries:
 
@@ -12,3 +12,7 @@ GeoFin is designed for transparent empirical analysis and boardroom scenario sen
 8. **Event Study Estimation Overlap & Small Event Count (`n = 6`):** Only 6 geopolitical shocks are tested, and the `2023Q4` Middle East and `2024Q1` Red Sea estimation windows partially overlap.
 9. **10-K NLP Scope & Null Result:** Lexicon counts measure US management disclosure intensity, cannot be generalized to BIST firms, and show no statistically significant ROIC interaction (`M5 p > 0.60`).
 10. **Simulator Scope:** Layer 1 uses strictly significant empirical coefficients (when Strict Discipline is ON), while Layer 2 (supply delays, floating-rate debt shocks, freight, demand) relies on explicit accounting identities and user-editable calibration assumptions—not econometric forecasts or investment advice.
+
+11. **Heuristic Resilience Tiers Are Not Credit Ratings:** The `FORTRESS / RESILIENT / MODERATE / FRAGILE` bands in the simulator are transparent internal weighted-ratio heuristics—not external agency ratings (S&P, Moody's, Fitch).
+12. **SEC Restatement Look-Ahead Convention:** Selecting latest `filed` vintages per XBRL tag ensures accounting accuracy across restatements but is not a point-in-time trading backtest.
+13. **Operating Deleverage Assumption in Simulator:** In Layer 3, negative export demand shocks reduce both revenue (`stressed_rev_m`) and EBITDA margin (`ops_demand_pp`) via fixed-cost operating deleverage; users can inspect and adjust this elasticity in the sidebar.

@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.3 Final — Complete 8-Section Executive PDF & 6-Sheet Excel Exporter
+GeoFin Resilience Engine v4.0 Final — Complete 8-Section Executive PDF & 6-Sheet Excel Exporter
 Zero native OS dependencies (ReportLab + Matplotlib bundled DejaVuSans UTF-8 fonts).
 """
 
@@ -89,7 +89,7 @@ def generate_executive_pdf(
     post_tier = tier_tr.get(sim_result["verdict_code"], sim_result["verdict_code"]) if is_tr else sim_result["verdict_code"]
 
     # Banner
-    hdr_title = "GeoFin | Yönetici Risk Değerlendirme Raporu (v3.3)" if is_tr else "GeoFin | Executive Risk Assessment Report (v3.3)"
+    hdr_title = "GeoFin | Yönetici Risk Değerlendirme Raporu (v4.0)" if is_tr else "GeoFin | Executive Risk Assessment Report (v4.0)"
     hdr_sub = (
         f"Kapsam: {entity_label}  |  Veri Kesimi: 2016Q1–{max_q}  |  Oluşturma: {now_str}"
         if is_tr else
@@ -299,6 +299,27 @@ def generate_executive_pdf(
         f"<b>Audit:</b> {n_high}/{n_tot} firms pass full high-coverage criteria; XOM (2026Q1 cutoff) and F ({f_cov:.1f}% debt tag) are flagged. <i>Static export-share estimates and a standardized 25% ROIC tax rate apply; scenario analysis only, not investment advice.</i>"
     )
     story.append(Paragraph(meth_txt, s_note))
+    story.append(Spacer(1, 2 * mm))
+    legal_pdf_txt = (
+        "<b>SPK &amp; Yasal Uyarı:</b> Burada yer alan yatırım bilgi, analiz, senaryo ve yorumlar <b>yatırım danışmanlığı kapsamında değildir</b> "
+        "(SPK mevzuatı uyarınca). Çıktılar yalnızca akademik araştırma ve kurumsal risk analizi karar desteği içindir; kesin nedensellik kanıtı, "
+        "gelecek fiyat/kâr tahmini veya alım-satım tavsiyesi niteliği taşımaz. Kamuya açık kaynaklardan derlenen veriler <i>olduğu gibi</i> sunulur; "
+        "resmi KAP/SEC bildirimlerinin teyidi kullanıcının sorumluluğundadır ve yazar doğabilecek zararlardan sorumlu tutulamaz."
+        if is_tr else
+        "<b>Legal &amp; Regulatory Disclaimer:</b> All analytics, estimates, and stress-test scenarios herein are strictly for academic research and "
+        "corporate risk decision-support and do <b>not</b> constitute investment advice, portfolio management, or a solicitation to buy or sell securities "
+        "under SEC, SPK, or any other regulations. Outputs represent historical conditional associations and scenario sensitivities—not causal proof or "
+        "financial forecasts. Public third-party data are provided <i>AS IS</i>; users must verify official SEC/KAP filings and assume full responsibility."
+    )
+    legal_box = Table([[Paragraph(legal_pdf_txt, s_note)]], colWidths=[182 * mm])
+    legal_box.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFFBEB")),
+        ("LINEBEFORE", (0, 0), (0, -1), 2.5, colors.HexColor("#D97706")),
+        ("BOX", (0, 0), (-1, -1), 0.4, border_c),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    story.append(legal_box)
     doc.build(story)
     return buf.getvalue()
 
@@ -360,7 +381,7 @@ def generate_excel_workbook(
 
     ws1 = wb.active
     ws1.title = "Executive_Summary"
-    ws1["A1"] = f"GeoFin Resilience Engine v3.3 — {'Yönetici Özeti' if is_tr else 'Executive Summary'}"
+    ws1["A1"] = f"GeoFin Resilience Engine v4.0 — {'Yönetici Özeti' if is_tr else 'Executive Summary'}"
     ws1["A1"].font = Font(name="Calibri", size=14, bold=True, color="0F172A")
     ws1["A2"] = f"{'Kapsam' if is_tr else 'Scope'}: {entity_label}"
     ws1["A2"].font = bold_font
@@ -382,6 +403,16 @@ def generate_excel_workbook(
     act_df = pd.DataFrame(actions)
     ws1.cell(row=17, column=1, value="Boardroom Strategy Actions" if not is_tr else "Yönetim Kurulu Stratejik Aksiyonları").font = bold_font
     _write_df(ws1, act_df, start_row=18)
+    disc_row = 18 + len(act_df) + 2
+    ws1.cell(row=disc_row, column=1, value="Yasal Uyarı (SPK)" if is_tr else "Legal & Regulatory Disclaimer").font = bold_font
+    ws1.cell(
+        row=disc_row, column=2,
+        value=(
+            "Burada yer alan bilgi, analiz ve senaryolar yatırım danışmanlığı kapsamında değildir (SPK). Kesin nedensellik kanıtı veya fiyat/kâr tahmini sunmaz; kamuya açık veriler olduğu gibi sunulur."
+            if is_tr else
+            "Not investment advice under SEC/SPK regulations. Represents historical conditional associations and scenario sensitivities—not causal proof or financial forecasts. Public data provided AS IS."
+        ),
+    ).font = reg_font
 
     ws2 = wb.create_sheet("Scenario_Comparison")
     _write_df(ws2, three_case_df, start_row=1)

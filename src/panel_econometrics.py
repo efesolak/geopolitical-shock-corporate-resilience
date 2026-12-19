@@ -1,8 +1,16 @@
 """
-Panel Econometrics Engine (v3.3 Audit-Hardened — Two-Way FE, Small-Cluster t(G-1), LOFO & Zero-Overlap Suite)
-Primary: linearmodels.PanelOLS with Driscoll–Kraay (Bartlett kernel) standard errors.
-Secondary (exact): Native NumPy Driscoll–Kraay (Bartlett kernel, bw=floor(T^(1/3))) supporting both
-One-Way (Firm FE) and Two-Way (Firm + Quarter FE) specifications.
+Panel Econometrics Engine (v4.0 — Verified Small-Sample Inference & Macro Alignment)
+Key v4.0 Upgrades:
+  1. Quarter-Level Macro Standardization: `vix_z` is standardized strictly on unique calendar quarters
+     (never over an unbalanced firm-quarter panel where firm count per quarter skews mean/SD).
+  2. Small-Sample Inference Triad for G=16 Firms:
+       - Driscoll–Kraay (1998) SE with Stata `xtscc` small-T degrees of freedom (`df = T - 1`)
+         explicitly reported alongside standard residual-df p-values.
+       - Firm-Clustered SE with Small-Cluster `t(df = G - 1)` p-values.
+       - Deterministic Seeded Rademacher Wild Cluster Bootstrap (`B = 999`, Cameron, Gelbach & Miller 2008)
+         under the null hypothesis (WCR) for primary `M4_ROIC_TwoWay_FE` (`gpr_x_lev`, `gpr_x_cash`).
+  3. Reported-Only Robustness Checks: Adds `reported_only_ebit_twoway` (excludes PreTax+Interest derived
+     EBIT rows) alongside `stock_leverage_twoway`, `quarterly_roic_twoway`, `avg_ic_roic_twoway`, `lag4`, and LOFO.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ def _fit_driscoll_kraay_native(
     valid_x: list[str],
     time_effects: bool = False,
 ) -> dict[str, Any]:
+    """Driscoll–Kraay (1998) Bartlett-kernel estimator reporting both Stata xtscc df=T-1 and df=n-p p-values."""
     sub_s = sub.sort_values(["ticker", "quarter_idx"]).reset_index(drop=True)
     y_raw, X_full, col_names = _build_fe_design(sub_s, y_col, valid_x, time_effects=time_effects)
     n, p = X_full.shape
@@ -62,6 +71,7 @@ def _fit_driscoll_kraay_native(
 
     times = np.sort(sub_s["quarter_idx"].unique())
     T = len(times)
+    df_small_t = max(1, T - 1)
     H = np.zeros((T, p), dtype=float)
     t_to_pos = {t: i for i, t in enumerate(times)}
     q_vals = sub_s["quarter_idx"].to_numpy()
@@ -78,19 +88,23 @@ def _fit_driscoll_kraay_native(
     V = XtX_inv @ S @ XtX_inv * (n / df_resid)
     se_all = np.sqrt(np.maximum(np.diag(V), 1e-18))
 
-    params, se, pvals = {}, {}, {}
+    params, se, pvals_small_t, pvals_resid = {}, {}, {}, {}
     for col in valid_x:
         i = col_names.index(col)
         b = float(beta_all[i])
         s = float(se_all[i])
+        t_val = abs(b / s)
         params[col] = b
         se[col] = s
-        pvals[col] = float(2.0 * stats.t.sf(abs(b / s), df=df_resid))
+        pvals_small_t[col] = float(2.0 * stats.t.sf(t_val, df=df_small_t))
+        pvals_resid[col] = float(2.0 * stats.t.sf(t_val, df=df_resid))
 
     return {
         "params": params,
         "std_errors": se,
-        "pvalues": pvals,
+        "pvalues": pvals_small_t,  # Conservative Stata xtscc small-T df = T - 1
+        "pvalues_df_resid": pvals_resid,
+        "df_small_t": df_small_t,
         "r2_within": r2_within,
         "t_periods": int(T),
         "bandwidth": int(bw),
@@ -136,13 +150,80 @@ def _fit_firm_clustered_fe(
     }
 
 
+def wild_cluster_bootstrap_pvalue(
+    sub: pd.DataFrame,
+    y_col: str,
+    valid_x: list[str],
+    target_var: str,
+    time_effects: bool = True,
+    n_boot: int = 999,
+    seed: int = 42,
+) -> float:
+    """
+    Restricted Wild Cluster Bootstrap (WCR) with Rademacher weights (Cameron, Gelbach & Miller 2008).
+    Gold-standard small-cluster inference for panels with G <= 20 firms (deterministic seed).
+    """
+    if target_var not in valid_x:
+        return float("nan")
+    sub_s = sub.sort_values(["ticker", "quarter_idx"]).reset_index(drop=True)
+    y_raw, X_full, col_names = _build_fe_design(sub_s, y_col, valid_x, time_effects=time_effects)
+    t_idx = col_names.index(target_var)
+    n, k = X_full.shape
+    clusters, inv_idx = np.unique(sub_s["ticker"].to_numpy(), return_inverse=True)
+    G = len(clusters)
+    if G < 4 or n <= k:
+        return float("nan")
+
+    # Unrestricted OLS & firm-clustered t-statistic
+    XtX_inv = np.linalg.pinv(X_full.T @ X_full)
+    P_t = XtX_inv[t_idx, :] @ X_full.T  # linear projection row for beta_target
+    beta_u = XtX_inv @ (X_full.T @ y_raw)
+    e_u = y_raw - X_full @ beta_u
+
+    # Cluster-robust variance of beta_target (with standard G/(G-1)*(n-1)/(n-k) scaling)
+    scale_cr = (G / max(1, G - 1)) * ((n - 1) / max(1, n - k))
+    def _cluster_t(beta_val: float, resid: np.ndarray) -> float:
+        # Score contribution of cluster g for beta_target: sum_{i in g} (P_t[i] * resid[i])
+        g_scores = np.bincount(inv_idx, weights=P_t * resid, minlength=G)
+        var_b = scale_cr * float(np.sum(g_scores ** 2))
+        se_b = float(np.sqrt(max(var_b, 1e-18)))
+        return abs(beta_val / se_b)
+
+    t_obs = _cluster_t(float(beta_u[t_idx]), e_u)
+
+    # Restricted OLS under H0: beta[target_var] = 0
+    X_r = np.delete(X_full, t_idx, axis=1)
+    beta_r = np.linalg.pinv(X_r.T @ X_r) @ (X_r.T @ y_raw)
+    y_hat_r = X_r @ beta_r
+    e_r = y_raw - y_hat_r
+
+    # Projection matrix to get unrestricted residuals from any y_star quickly: e_star = y_star - X @ (XtX_inv @ X^T y_star)
+    M_full = np.eye(n) - X_full @ (XtX_inv @ X_full.T)
+    rng = np.random.default_rng(seed)
+    rad = rng.choice([-1.0, 1.0], size=(n_boot, G))
+
+    exceed = 0
+    for b in range(n_boot):
+        w_obs = rad[b, inv_idx]
+        y_star = y_hat_r + w_obs * e_r
+        beta_star = float(P_t @ y_star)
+        e_star = M_full @ y_star
+        t_star = _cluster_t(beta_star, e_star)
+        if t_star >= t_obs - 1e-12:
+            exceed += 1
+
+    return float((exceed + 1) / (n_boot + 1))
+
+
 def _fit_panel_fe(
     df: pd.DataFrame,
     y_col: str,
     x_cols: list[str],
     model_name: str,
     time_effects: bool = False,
+    run_wcb_vars: tuple[str, ...] = (),
 ) -> dict[str, Any]:
+    """Fit Entity FE (or Two-Way FE) with DK (df=T-1), Small-Cluster t(G-1), and optional Wild Cluster Bootstrap."""
     req = ["ticker", "quarter_idx", y_col] + x_cols
     sub = df[req].replace([np.inf, -np.inf], np.nan).dropna().copy()
     if len(sub) < 20 or sub["ticker"].nunique() < 2:
@@ -161,6 +242,7 @@ def _fit_panel_fe(
         raise ValueError(f"No varying regressors left for {model_name}")
 
     n_times = int(sub["quarter_idx"].nunique())
+    df_small_t = max(1, n_times - 1)
     bw_est = max(1, int(np.floor(n_times ** (1.0 / 3.0))))
     fallback_triggered = False
     fallback_reason: str | None = None
@@ -179,10 +261,15 @@ def _fit_panel_fe(
         res = mod.fit(cov_type="kernel", kernel="bartlett")
         params = res.params.to_dict()
         se = res.std_errors.to_dict()
-        pvals = res.pvalues.to_dict()
+        # Compute conservative Stata xtscc small-T df=(T-1) p-values alongside linearmodels residual-df p-values
+        pvals_resid = res.pvalues.to_dict()
+        pvals = {
+            k: float(2.0 * stats.t.sf(abs(params[k] / max(se[k], 1e-12)), df=df_small_t))
+            for k in params
+        }
         r2_within = float(res.rsquared_within)
         estimator_used = "linearmodels.PanelOLS"
-        cov_label = "Driscoll-Kraay (Bartlett)" + (" [Two-Way FE]" if time_effects else "")
+        cov_label = f"Driscoll-Kraay (Bartlett, df=T-1={df_small_t})" + (" [Two-Way FE]" if time_effects else "")
     except Exception as lm_exc:
         fallback_reason = f"linearmodels unavailable/failed ({type(lm_exc).__name__}: {lm_exc})"
         logger.warning("%s: %s — using verified native Driscoll-Kraay Bartlett estimator.", model_name, fallback_reason)
@@ -190,10 +277,11 @@ def _fit_panel_fe(
         params = dk_res["params"]
         se = dk_res["std_errors"]
         pvals = dk_res["pvalues"]
+        pvals_resid = dk_res["pvalues_df_resid"]
         r2_within = dk_res["r2_within"]
         bw_est = dk_res["bandwidth"]
         estimator_used = "native_fe_driscoll_kraay"
-        cov_label = "Driscoll-Kraay (Bartlett, Native)" + (" [Two-Way FE]" if time_effects else "")
+        cov_label = f"Driscoll-Kraay (Bartlett, Native, df=T-1={df_small_t})" + (" [Two-Way FE]" if time_effects else "")
         fallback_triggered = True
 
     try:
@@ -202,6 +290,14 @@ def _fit_panel_fe(
         logger.warning("%s: Firm-clustered robustness check skipped (%s)", model_name, exc)
         fc_robust = None
 
+    wcb_pvals: dict[str, float] = {}
+    for tv in run_wcb_vars:
+        if tv in valid_x:
+            try:
+                wcb_pvals[tv] = round(wild_cluster_bootstrap_pvalue(sub, y_col, valid_x, tv, time_effects=time_effects, n_boot=999, seed=42), 4)
+            except Exception as exc:
+                logger.warning("%s: Wild cluster bootstrap skipped for %s (%s)", model_name, tv, exc)
+
     return {
         "model_name": model_name,
         "dep_var": y_col,
@@ -209,6 +305,7 @@ def _fit_panel_fe(
         "n_obs": int(len(sub)),
         "n_firms": int(sub["ticker"].nunique()),
         "t_periods": n_times,
+        "df_small_t": df_small_t,
         "bandwidth": bw_est,
         "r2_within": r2_within,
         "estimator_used": estimator_used,
@@ -218,7 +315,9 @@ def _fit_panel_fe(
         "params": {k: float(v) for k, v in params.items()},
         "std_errors": {k: float(v) for k, v in se.items()},
         "pvalues": {k: float(v) for k, v in pvals.items()},
+        "pvalues_df_resid": {k: float(v) for k, v in pvals_resid.items()},
         "robustness_firm_clustered": fc_robust,
+        "wild_cluster_bootstrap_p": wcb_pvals,
     }
 
 
@@ -311,6 +410,21 @@ def _run_lofo_sensitivity(df: pd.DataFrame, y_col: str, x_cols: list[str], time_
     }
 
 
+def _standardize_macro_on_unique_quarters(df: pd.DataFrame, col: str) -> pd.Series:
+    """Standardize a common macro variable strictly over unique calendar quarters (no firm-count weighting bias)."""
+    if col not in df.columns or "quarter" not in df.columns:
+        return pd.Series(np.nan, index=df.index)
+    q_unique = df[["quarter", col]].drop_duplicates(subset=["quarter"]).dropna()
+    if len(q_unique) < 3:
+        return pd.Series(np.nan, index=df.index)
+    mu = float(q_unique[col].mean())
+    sd = float(q_unique[col].std())
+    if not np.isfinite(sd) or sd <= 1e-12:
+        return pd.Series(0.0, index=df.index)
+    q_map = dict(zip(q_unique["quarter"], (q_unique[col] - mu) / sd))
+    return df["quarter"].map(q_map)
+
+
 def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, Any]:
     df = panel.copy().sort_values(["ticker", "quarter"]).reset_index(drop=True)
 
@@ -321,7 +435,8 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
     df["gpr_x_cash"] = df["gpr_z"] * df["cash_ratio_lag1"]
     df["gpr_x_export"] = df["gpr_z"] * df["export_share_est"]
     df["gprc_tur_x_bist"] = df["gprc_tur_z"] * df["is_bist"]
-    df["vix_z"] = (df["vix"] - df["vix"].mean()) / (df["vix"].std() or 1.0)
+    # Standardize VIX strictly across unique calendar quarters (eliminates unbalanced-panel weighting bias)
+    df["vix_z"] = _standardize_macro_on_unique_quarters(df, "vix")
     df["brent_chg_10"] = df["brent_qoq_pct"] / 10.0
 
     if "net_debt_to_cap_lag1" in df.columns:
@@ -346,25 +461,26 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
     m4_twoway_x = ["net_debt_to_ebitda_lag1", "cash_ratio_lag1", "gpr_x_lev", "gpr_x_cash", "tms29_regime"]
 
     specs = [
-        ("M1_Baseline_EBITDA", df, "ebitda_margin", ["gpr_z", "brent_chg_10", "vix_z", "tms29_regime"], False),
-        ("M2_Threats_vs_Acts", df, "ebitda_margin", ["gprt_z", "gpra_z", "gprc_tur_x_bist", "brent_chg_10", "vix_z", "tms29_regime"], False),
-        ("M3_BalanceSheet_Shield", df, "ebitda_margin", m3_x, False),
-        ("M4_ROIC_Shield", df, "roic", m4_x, False),
-        ("M4_ROIC_TwoWay_FE", df, "roic", m4_twoway_x, True),
+        ("M1_Baseline_EBITDA", df, "ebitda_margin", ["gpr_z", "brent_chg_10", "vix_z", "tms29_regime"], False, ()),
+        ("M2_Threats_vs_Acts", df, "ebitda_margin", ["gprt_z", "gpra_z", "gprc_tur_x_bist", "brent_chg_10", "vix_z", "tms29_regime"], False, ()),
+        ("M3_BalanceSheet_Shield", df, "ebitda_margin", m3_x, False, ()),
+        ("M4_ROIC_Shield", df, "roic", m4_x, False, ("gpr_x_lev",)),
+        ("M4_ROIC_TwoWay_FE", df, "roic", m4_twoway_x, True, ("gpr_x_lev", "gpr_x_cash")),
         (
             "M5_US_Governance_NLP",
             df[df["market"] == "US"].copy(),
             "roic",
             ["gprt_z", "gpra_z", "net_debt_to_ebitda_lag1", "cash_ratio_lag1", "gpr_x_gov", "brent_chg_10"],
             False,
+            ("gpr_x_gov",),
         ),
     ]
 
     results: dict[str, Any] = {}
-    for name, sub_df, dep, xs, use_tfe in specs:
+    for name, sub_df, dep, xs, use_tfe, wcb_vars in specs:
         avail_x = [c for c in xs if c in sub_df.columns and sub_df[c].notna().sum() >= 20]
         try:
-            results[name] = _fit_panel_fe(sub_df, dep, avail_x, name, time_effects=use_tfe)
+            results[name] = _fit_panel_fe(sub_df, dep, avail_x, name, time_effects=use_tfe, run_wcb_vars=wcb_vars)
         except Exception as exc:
             logger.warning("Skipping %s: %s", name, exc)
 
@@ -396,20 +512,32 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
 
     zero_overlap_checks: dict[str, Any] = {}
     zo_specs = [
-        ("stock_leverage_twoway", "Pure Stock Leverage (Net Debt/Cap, Two-Way FE)", "roic",
+        ("stock_leverage_twoway", "Pure Stock Leverage (Net Debt/Cap, Two-Way FE)", df, "roic",
          ["net_debt_to_cap_lag1", "cash_ratio_lag1", "gpr_x_nd_cap", "gpr_x_cash", "tms29_regime"], "gpr_x_nd_cap", True),
-        ("quarterly_roic_twoway", "Standalone Quarterly ROIC (Zero TTM Overlap, Two-Way FE)", "roic_q_ann",
+        ("quarterly_roic_twoway", "Standalone Quarterly ROIC (Zero TTM Overlap, Two-Way FE)", df, "roic_q_ann",
          ["net_debt_to_ebitda_lag1", "cash_ratio_lag1", "gpr_x_lev", "gpr_x_cash", "tms29_regime"], "gpr_x_lev", True),
-        ("avg_ic_roic_twoway", "Average Invested Capital ROIC (Two-Way FE)", "roic_avg_ic",
+        ("avg_ic_roic_twoway", "Average Invested Capital ROIC (Two-Way FE)", df, "roic_avg_ic",
          ["net_debt_to_ebitda_lag1", "cash_ratio_lag1", "gpr_x_lev", "gpr_x_cash", "tms29_regime"], "gpr_x_lev", True),
-        ("lag4_leverage_twoway", "4-Quarter Lagged Leverage (t-4, Zero Overlap, Two-Way FE)", "roic",
+        ("lag4_leverage_twoway", "4-Quarter Lagged Leverage (t-4, Zero Overlap, Two-Way FE)", df, "roic",
          ["net_debt_to_ebitda_lag4", "cash_ratio_lag4", "gpr_x_lev_lag4", "gpr_x_cash_lag4", "tms29_regime"], "gpr_x_lev_lag4", True),
     ]
-    for zo_key, zo_lbl, y_c, xs, target_var, use_tfe in zo_specs:
-        avail_x = [c for c in xs if c in df.columns and df[c].notna().sum() >= 20]
-        if y_c in df.columns and target_var in avail_x:
+    # Add Reported-Only EBIT check whenever derived EBIT rows exist in the panel
+    if "ebit_derived_flag" in df.columns and (df["ebit_derived_flag"] == 1).any():
+        zo_specs.append((
+            "reported_ebit_only_twoway",
+            "Strictly Reported EBIT Only (Excl. PreTax+Int Proxy, Two-Way FE)",
+            df[df["ebit_derived_flag"] == 0].copy(),
+            "roic",
+            m4_twoway_x,
+            "gpr_x_lev",
+            True,
+        ))
+
+    for zo_key, zo_lbl, zo_df, y_c, xs, target_var, use_tfe in zo_specs:
+        avail_x = [c for c in xs if c in zo_df.columns and zo_df[c].notna().sum() >= 20]
+        if y_c in zo_df.columns and target_var in avail_x:
             try:
-                zr = _fit_panel_fe(df, y_c, avail_x, f"ZO_{zo_key}", time_effects=use_tfe)
+                zr = _fit_panel_fe(zo_df, y_c, avail_x, f"ZO_{zo_key}", time_effects=use_tfe)
                 zr["check_label"] = zo_lbl
                 zr["target_var"] = target_var
                 zero_overlap_checks[zo_key] = zr
@@ -483,9 +611,9 @@ def _write_regression_markdown(
         ("gpr_x_lev", "GPR × Net Debt/EBITDA (t-1)"),
         ("gpr_x_cash", "GPR × Cash Ratio (t-1)"),
         ("gpr_x_export", "GPR × FX/Export Revenue Share"),
-        ("gpr_x_gov", "GPR × 10-K Risk-Governance NLP (US)"),
+        ("gpr_x_gov", "GPR × 10-K Risk-Governance Disclosure Intensity (US)"),
         ("brent_chg_10", "Brent Oil QoQ Surge (+10%)"),
-        ("vix_z", "VIX Volatility (Z-Score)"),
+        ("vix_z", "VIX Volatility (Quarter-Standardized Z-Score)"),
         ("tms29_regime", "TMS 29 Control (TRY-Func. BIST)"),
     ]
     model_keys = [
@@ -500,14 +628,14 @@ def _write_regression_markdown(
         "M3_BalanceSheet_Shield": "(3) Balance Sheet (EBITDA)",
         "M4_ROIC_Shield": "(4a) ROIC (Firm FE)",
         "M4_ROIC_TwoWay_FE": "(4b) ROIC (Two-Way FE)",
-        "M5_US_Governance_NLP": "(5) US 10-K Gov NLP",
+        "M5_US_Governance_NLP": "(5) US 10-K Disc. NLP",
     }
     max_q_lbl = getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3")
     headers = ["Variable"] + [label_map[k] for k in model_keys]
     md_lines = [
-        f"# Panel Fixed Effects Econometric Results (v3.3 Audit-Hardened — IAS-21 TMS 29, Clean IC, N/M Guard, <= {max_q_lbl})",
+        f"# Panel Fixed Effects Econometric Results (v4.0 Verified — Small-T DK, Wild Cluster Bootstrap, Strict Non-Imputation, <= {max_q_lbl})",
         "",
-        "*Estimation: Firm FE & Two-Way (Firm + Quarter) FE | SE: Driscoll–Kraay (Bartlett, bw=floor(T^(1/3))) & Small-Cluster Firm-Clustered t(df=G-1)*",
+        "*Primary Inference: Driscoll–Kraay (Bartlett, bw=floor(T^(1/3)), conservative Stata xtscc df=T-1) + Small-Cluster Firm-Clustered t(df=G-1) + Restricted Rademacher Wild Cluster Bootstrap (B=999, seed=42)*",
         f"*Empirical GPR Projection: `gpr_z = {gpr_projection['w_gprt']:.4f}*gprt_z + {gpr_projection['w_gpra']:.4f}*gpra_z` (R² = {gpr_projection['r2']:.4f})*",
         "*TMS 29 Control: Applied strictly to TRY-functional BIST firms (ASELS, OTKAR, TUPRS, PETKM, FROTO >= 2023Q4); USD/EUR-functional THYAO, PGSUS, EREGL exempt under IAS 21.*",
         "*Significance levels: *** p<0.01, ** p<0.05, * p<0.10*",
@@ -532,18 +660,21 @@ def _write_regression_markdown(
     md_lines.append("| **Firms** | " + " | ".join(str(results[k]["n_firms"]) for k in model_keys) + " |")
     md_lines.append("| **Within R²** | " + " | ".join(f"{results[k]['r2_within']:.3f}" for k in model_keys) + " |")
 
+    # Covariance & Small-Cluster Triad (DK df=T-1 vs Firm-Clustered t(G-1) vs Wild Cluster Bootstrap)
     md_lines += [
         "",
-        "## Covariance Sensitivity Check — M4 (Firm FE vs. Two-Way FE) & M5 (Experimental)",
+        "## Small-Sample Inference Triad — M4 (Two-Way FE vs. Firm FE) & M5 (Experimental)",
         "",
-        "| Model & Regressor | Coef | Driscoll–Kraay SE (p-val) | Firm-Clustered SE (Small-Cluster t p-val) |",
-        "|---|---:|---:|---:|",
+        "| Model & Regressor | Coef | DK SE (p, df=T-1) | Firm-Clustered SE (p, df=G-1) | Wild Cluster Bootstrap p (B=999) |",
+        "|---|---:|---:|---:|---:|",
     ]
     for mk, prefix in (("M4_ROIC_TwoWay_FE", "M4 Two-Way FE"), ("M4_ROIC_Shield", "M4 Firm FE")):
         if mk in results and results[mk].get("robustness_firm_clustered"):
             m = results[mk]
             fc = m["robustness_firm_clustered"]
+            wcb = m.get("wild_cluster_bootstrap_p") or {}
             df_c = fc.get("df_cluster", m["n_firms"] - 1)
+            df_t = m.get("df_small_t", m.get("t_periods", 39) - 1)
             for vk, vl in [
                 ("net_debt_to_ebitda_lag1", "Net Debt / EBITDA (t-1)"),
                 ("gpr_x_lev", "GPR × Net Debt/EBITDA (t-1)"),
@@ -554,18 +685,21 @@ def _write_regression_markdown(
                     b = m["params"][vk]
                     dk_s, dk_p = m["std_errors"][vk], m["pvalues"][vk]
                     fc_s, fc_p = fc["std_errors"][vk], fc["pvalues"][vk]
+                    wcb_s = f"{wcb[vk]:.3f}{_stars(wcb[vk])}" if vk in wcb else "—"
                     md_lines.append(
-                        f"| **{prefix}: {vl}** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}, df={df_c}) |"
+                        f"| **{prefix}: {vl}** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}, df={df_t}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}, df={df_c}) | {wcb_s} |"
                     )
     if "M5_US_Governance_NLP" in results and results["M5_US_Governance_NLP"].get("robustness_firm_clustered"):
         m5 = results["M5_US_Governance_NLP"]
         fc5 = m5["robustness_firm_clustered"]
+        wcb5 = m5.get("wild_cluster_bootstrap_p") or {}
         if "gpr_x_gov" in m5["params"] and "gpr_x_gov" in fc5["std_errors"]:
             b = m5["params"]["gpr_x_gov"]
             dk_s, dk_p = m5["std_errors"]["gpr_x_gov"], m5["pvalues"]["gpr_x_gov"]
             fc_s, fc_p = fc5["std_errors"]["gpr_x_gov"], fc5["pvalues"]["gpr_x_gov"]
+            wcb_s = f"{wcb5['gpr_x_gov']:.3f}" if "gpr_x_gov" in wcb5 else "—"
             md_lines.append(
-                f"| **M5 (Experimental): GPR × 10-K Governance** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}, df={fc5.get('df_cluster', 7)}) |"
+                f"| **M5 (Experimental): GPR × 10-K Disclosure Intensity** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}, df={fc5.get('df_cluster', 7)}) | {wcb_s} |"
             )
 
     md_lines += [
@@ -598,12 +732,12 @@ def _write_regression_markdown(
 
     md_lines += [
         "",
-        "## Structural & Zero-Overlap Robustness Checks (Addressing TTM Overlap & Single-Firm Influence)",
+        "## Structural & Zero-Overlap Robustness Checks (Addressing TTM Overlap, Denominators & Single-Firm Influence)",
         "",
-        "| Diagnostic Test | N (Firms) | Target Interaction Coef | DK p-val | Small-Cluster t p-val | Within R² |",
+        "| Diagnostic Test | N (Firms) | Target Interaction Coef | DK p-val (df=T-1) | Small-Cluster t p-val | Within R² |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    for zo_key in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "lag4_leverage_twoway"):
+    for zo_key in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "reported_ebit_only_twoway", "lag4_leverage_twoway"):
         zr = zero_overlap_checks.get(zo_key)
         if zr:
             tv = zr["target_var"]
@@ -632,9 +766,9 @@ def _write_regression_markdown(
 
     md_lines += [
         "",
-        "*Methodological Limitations Disclosure: (1) Sample of 16 surviving large-cap BIST/US peers entails survivorship bias (estimated distress represents a lower bound); "
-        "(2) 4Q TTM ROIC(t) and lag-1 Net Debt/EBITDA(t-1) share 3 overlapping quarters—hence pure stock leverage, standalone quarterly ROIC, and lag-4 diagnostics are reported side-by-side above; "
-        "(3) Event study estimation windows [-150, -30] for 2023Q4 Middle East and 2024Q1 Red Sea shocks partially overlap, and firm-level CARs are cross-checked with event-date portfolio collapsing (n=6).*",
+        "*Methodological Limitations Disclosure: (1) Sample of 16 surviving large-cap BIST/US peers entails survivorship bias; "
+        "(2) 4Q TTM ROIC(t) and lag-1 Net Debt/EBITDA(t-1) share 3 overlapping quarters—hence pure stock leverage, standalone quarterly ROIC, average-IC ROIC, and lag-4 diagnostics are reported side-by-side; "
+        "(3) Event study estimation windows [-150, -30] for 2023Q4 Middle East and 2024Q1 Red Sea partially overlap, and firm-level CARs are paired with Jaffe (1974) n=6 event-portfolio t-tests and authentic Kolari & Pynnönen (2010) ADJ-BMP t_KP.*",
     ]
 
     (config.OUTPUTS_DIR / "regression_results.md").write_text("\n".join(md_lines), encoding="utf-8")

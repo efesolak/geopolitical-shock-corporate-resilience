@@ -1,9 +1,9 @@
-# 🛡️ GeoFin Resilience Engine v3.3
+# 🛡️ GeoFin Resilience Engine v4.0
 **An Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform (2016Q1–2026Q3)**
 
 [![Live Platform](https://img.shields.io/badge/Live_Platform-Streamlit-FF4B4B?logo=streamlit)](https://geofin-resilience.streamlit.app)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Unit_Tests-44%2F44_Passing-0D9488)](#testing--reproducibility)
+[![Tests](https://img.shields.io/badge/Unit_Tests-52%2F52_Passing-0D9488)](#testing--reproducibility)
 
 GeoFin Resilience Engine connects **10 years of corporate financial statements** (16 BIST & US peers across Defense, Aviation, Energy, and Industrials) with **Caldara–Iacoviello Geopolitical Risk indices (`GPRT`, `GPRA`, `GPRC_TUR`)**, **6 geopolitical shocks (2018–2026)**, **Two-Way Fixed Effects Panel Econometrics**, and a **bilingual (English / Turkish) interactive decision-support platform**.
 
@@ -21,7 +21,7 @@ External Sources (Caldara-Iacoviello GPR, SEC EDGAR XBRL, İş Yatırım USD, Ya
   -> Two-Layer Stress Simulator, Scorecards & Reporting (app/*)
 ```
 
-## Key Capabilities & Audit Hardening (v3.3)
+## Key Capabilities & Audit Hardening (v4.0)
 
 - **Accounting & Extraction Integrity:**
   - **US Debt Double-Count Prevention:** Strictly separates non-current LT debt from combined total debt tags.
@@ -40,6 +40,7 @@ External Sources (Caldara-Iacoviello GPR, SEC EDGAR XBRL, İş Yatırım USD, Ya
 - [`docs/ECONOMETRIC_METHODOLOGY.md`](docs/ECONOMETRIC_METHODOLOGY.md) — Event study, M1–M5, Two-Way FE, small-cluster inference & references.
 - [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — Complete column-level schema and units.
 - [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) — Official public endpoints, SEC Fair Access policy & SHA-256 manifest.
+- [`docs/COMPANY_UNIVERSE_AND_COMPARABILITY.md`](docs/COMPANY_UNIVERSE_AND_COMPARABILITY.md) — 16-firm pairings, accounting comparability & `export_share_est` provenance.
 - [`docs/RESEARCH_LIMITATIONS.md`](docs/RESEARCH_LIMITATIONS.md) — Survivorship bias, TTM overlap, LOFO sensitivity & explicit boundaries.
 
 ## Installation, Testing & Reproducibility
@@ -51,8 +52,8 @@ set SEC_USER_AGENT="YourName your.email@domain.com"   # Windows
 
 pip install -r requirements.txt
 python run_all.py --recompute          # Refresh panel, Two-Way FE, LOFO, charts & SHA-256 manifest (~6s)
-python -m unittest discover -s tests -v # Run all 44 disk-isolated unit & audit tests
-streamlit run app/streamlit_app.py      # Launch GeoFin v3.3 locally
+python -m unittest discover -s tests -v # Run all 52 disk-isolated unit & audit tests
+streamlit run app/streamlit_app.py      # Launch GeoFin v4.0 locally
 ```
 
 ## Key References
@@ -62,6 +63,12 @@ streamlit run app/streamlit_app.py      # Launch GeoFin v3.3 locally
 - Driscoll, J. C., & Kraay, A. C. (1998). Consistent Covariance Matrix Estimation with Spatially Dependent Panel Data. *REStat*, 80(4), 549–560.
 - Kolari, J. W., & Pynnönen, S. (2010). Event Study Testing with Cross-Sectional Correlation of Abnormal Returns. *RFS*, 23(11), 3996–4025.
 - MacKinlay, A. C. (1997). Event Studies in Economics and Finance. *Journal of Economic Literature*, 35(1), 13–39.
+
+
+## Legal & Regulatory Disclaimer (SPK / SEC / Research Notice)
+- **Not Investment Advice:** All data, analytics, econometric estimates, and stress-test scenarios in this repository and live application are provided strictly for academic research, educational, and corporate risk-analytics decision-support purposes. Nothing herein constitutes investment advice, portfolio management, or a solicitation to buy, sell, or hold any security under US SEC regulations, Turkish Capital Markets Board (SPK) rules (*"Burada yer alan yatırım bilgi, yorum ve tavsiyeleri yatırım danışmanlığı kapsamında değildir"*), or any other jurisdiction.
+- **No Causality or Forecast Guarantee:** Empirical results represent historical conditional associations across 16 surviving large-cap peers—not causal proof or guaranteed financial forecasts.
+- **Public Data "AS IS" & No Liability:** Data sourced from public endpoints (SEC EDGAR, İş Yatırım, Caldara–Iacoviello GPR, FRED, Yahoo Finance) are provided *AS IS* without warranty; users are solely responsible for verifying official KAP/SEC filings.
 
 ## Author & Links
 **Efe Solak** — Corporate Finance, Strategy & Financial Data Analytics  

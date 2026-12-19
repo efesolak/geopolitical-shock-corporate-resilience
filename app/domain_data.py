@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.3 — Domain Intelligence Metadata
+GeoFin Resilience Engine v4.0 — Domain Intelligence Metadata
 Provides structured qualitative exposure metadata for all 16 companies, 6 global geopolitical
 chokepoints, and departmental boardroom strategy rules.
 Every qualitative note explicitly discloses its source, date, and confidence level so structural
@@ -351,11 +351,11 @@ def build_departmental_actions(
     lang: str = "en",
     bundle: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
-    """Generate structured, evidence-linked boardroom actions dynamically tied to live v3.3 model results."""
+    """Generate structured, evidence-linked boardroom actions dynamically tied to live v4.0 model results."""
     is_tr = str(lang).lower().startswith("tr")
     actions: list[dict[str, str]] = []
 
-    # Dynamically extract live M4 Two-Way FE & M2 estimates (fallback to locked v3.3 live values)
+    # Dynamically extract live M4 Two-Way FE & M2 estimates (fallback to locked v4.0 live values)
     m4_tw = (bundle or {}).get("m4_twoway") or (bundle or {}).get("m4") or {}
     m4_meta = (bundle or {}).get("meta", {}).get("M4_TW") or (bundle or {}).get("meta", {}).get("M4") or {}
     b_lev = float(m4_tw.get("gpr_x_lev", -0.874))

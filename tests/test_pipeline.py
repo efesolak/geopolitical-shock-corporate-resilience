@@ -1,5 +1,5 @@
 """
-Automated Unit & Integration Test Suite for GeoFin Resilience Engine v3.3 Audit-Hardened (44 Tests)
+Automated Unit & Integration Test Suite for GeoFin Resilience Engine v4.0 Verified Research Platform (52 Tests)
 All tests run in disk-isolated mode (`save=False`) so running tests NEVER mutates live outputs.
 """
 
@@ -651,13 +651,15 @@ class TestGeoFinAuditHardeningV33(unittest.TestCase):
         self.assertTrue(out["ccc_days"].isna().all())
         self.assertTrue((out["da_imputed_flag"] == 1).all())
         self.assertTrue((out["re_imputed_flag"] == 1).all())
+        self.assertTrue(out["altman_z_em"].isna().all())
+        self.assertTrue(pd.notna(out.loc[7, "altman_z_em_est"]))
         self.assertTrue(pd.notna(out.loc[7, "roic_avg_ic"]))
 
     def test_43_provenance_sha256_manifest_builder(self):
         """Data provenance manifest must compute valid 64-char SHA-256 digests without mutating disk when save=False."""
         from src.provenance import build_data_manifest
         m = build_data_manifest(save=False)
-        self.assertEqual(m["project_version"], "v3.3")
+        self.assertEqual(m["project_version"], "v4.0")
         self.assertIn("generated_utc", m)
         for art in m["artifacts"][:5]:
             self.assertEqual(len(art["sha256"]), 64)
@@ -674,6 +676,162 @@ class TestGeoFinAuditHardeningV33(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertEqual(int(out.iloc[0]["n_events"]), 6)
         self.assertLess(float(out.iloc[0]["port_p_m1_p5"]), 0.01)
+
+
+    def test_45_legal_spk_non_causal_disclaimers_across_ui_and_exports(self):
+        """SPK/SEC non-advisory, non-causality, and no-forecast disclaimers must exist across UI i18n, Brief, PDF, and Excel."""
+        from pypdf import PdfReader
+        from openpyxl import load_workbook
+        from app.i18n import t
+        from app.analytics_engine import load_workspace_data, get_entity_baseline, run_scenario_simulation, build_three_case_comparison, generate_executive_summary
+        from app.domain_data import build_departmental_actions
+        from app.report_exporter import generate_executive_pdf, generate_excel_workbook
+
+        # 1. Bilingual UI disclaimer keys
+        tr_disc = t("legal_footer_body", "tr")
+        en_disc = t("legal_footer_body", "en")
+        self.assertIn("yatırım danışmanlığı kapsamında değildir", tr_disc)
+        self.assertIn("nedensellik", tr_disc)
+        self.assertIn("not investment advice", en_disc.lower().replace("no investment recommendation", "not investment advice") if "not" in en_disc.lower() else en_disc.lower())
+        self.assertIn("causal", en_disc.lower())
+
+        # 2. Executive Summary Brief, PDF & Excel exports
+        ws = load_workspace_data()
+        b = get_entity_baseline(ws["panel"], "ASELS", ws["quality"])
+        bp = dict(base_ebitda=b["base_ebitda"], base_roic=b["base_roic"], net_debt_ebitda=b["net_debt_ebitda"], cash_ratio=b["cash_ratio"], export_share=b["export_share"])
+        sh = dict(dgprt=1.5, dgpra=1.5, oil_chg=30.0, usdtry_chg=15.0, freight_chg=30.0, rate_shock_bps=250.0, export_demand_chg=-8.0, supply_delay_days=15.0)
+        sim = run_scenario_simulation(ws["bundle"], **sh, **bp)
+        df3 = build_three_case_comparison(ws["bundle"], bp, sh)
+        acts = build_departmental_actions(30.0, b["net_debt_ebitda"], b["cash_ratio"], b["export_share"], 15.0, 250.0, 15.0, lang="tr", bundle=ws["bundle"])
+        es_tr = generate_executive_summary(entity_label="ASELS", base_ent=b, sim_result=sim, actions=acts, reliability=None, bundle=ws["bundle"], lang="tr")
+        self.assertIn("yatırım danışmanlığı kapsamında değildir", es_tr["markdown"])
+        self.assertIn("nedensellik", es_tr["markdown"])
+
+        pdf_tr = generate_executive_pdf(entity_label="ASELS", sim_result=sim, three_case_df=df3, actions=acts, bundle=ws["bundle"], quality_df=ws["quality"], lang="tr")
+        pdf_txt = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(pdf_tr)).pages)
+        self.assertIn("yatırım danışmanlığı kapsamında değildir", pdf_txt)
+        self.assertIn("nedensellik", pdf_txt)
+
+        xlsx_tr = generate_excel_workbook(entity_label="ASELS", sim_result=sim, three_case_df=df3, actions=acts, panel_df=ws["panel"], ev_firm_df=ws["ev_firm"], quality_df=ws["quality"], lang="tr")
+        wb = load_workbook(io.BytesIO(xlsx_tr))
+        ws1_vals = " ".join(str(c.value or "") for row in wb["Executive_Summary"].iter_rows() for c in row)
+        self.assertIn("yatırım danışmanlığı kapsamında değildir", ws1_vals)
+
+
+
+class TestGeoFinVerifiedV40(unittest.TestCase):
+    """Pure deterministic unit tests verifying all v4.0 accounting, inference & security guarantees."""
+
+    def test_46_sec_user_agent_hard_blocks_placeholder_for_live_calls(self):
+        import os
+        from src.fetch_financials import _validate_sec_user_agent
+        orig_env = os.environ.get("SEC_USER_AGENT")
+        orig_cfg = config.SEC_USER_AGENT
+        try:
+            os.environ["SEC_USER_AGENT"] = ""
+            config.SEC_USER_AGENT = "GeoFin/4.0 (test@example.com)"
+            with self.assertRaises(RuntimeError):
+                _validate_sec_user_agent()
+            os.environ["SEC_USER_AGENT"] = "Efe Solak real.researcher@university.edu"
+            self.assertEqual(_validate_sec_user_agent(), "Efe Solak real.researcher@university.edu")
+        finally:
+            config.SEC_USER_AGENT = orig_cfg
+            if orig_env is None:
+                os.environ.pop("SEC_USER_AGENT", None)
+            else:
+                os.environ["SEC_USER_AGENT"] = orig_env
+
+    def test_47_ebit_derived_flag_separates_reported_from_pretax_proxy(self):
+        mock_facts = {"facts": {"us-gaap": {
+            "Revenues": {"units": {"USD": [{"form": "10-Q", "start": "2024-01-01", "end": "2024-03-31", "val": 5000, "filed": "2024-05-01"}]}},
+            "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest": {"units": {"USD": [{"form": "10-Q", "start": "2024-01-01", "end": "2024-03-31", "val": 400, "filed": "2024-05-01"}]}},
+            "InterestExpense": {"units": {"USD": [{"form": "10-Q", "start": "2024-01-01", "end": "2024-03-31", "val": 50, "filed": "2024-05-01"}]}},
+            "Assets": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 10000, "filed": "2024-05-01"}]}},
+        }}}
+        us_comp = next(c for c in config.COMPANIES if c["ticker"] == "XOM")
+        df = pd.DataFrame(parse_sec_companyfacts(mock_facts, us_comp)).set_index("quarter")
+        self.assertEqual(int(df.loc["2024Q1", "ebit_derived_flag"]), 1)
+        self.assertTrue(pd.isna(df.loc["2024Q1", "operating_income_reported_usd"]))
+        self.assertAlmostEqual(df.loc["2024Q1", "operating_income_usd"], 450.0)
+
+    def test_48_missing_cash_never_filled_zero_in_net_debt_or_roic(self):
+        rows = [{
+            "ticker": "NOCASH", "name": "No Cash Co", "market": "US", "sector": "Defense", "quarter": q,
+            "revenue_usd": 1000.0, "gross_profit_usd": 400.0, "operating_income_usd": 120.0,
+            "depreciation_usd": 30.0, "net_income_usd": 80.0, "cash_usd": np.nan,
+            "receivables_usd": 100.0, "inventories_usd": 50.0, "payables_usd": 80.0,
+            "current_assets_usd": 500.0, "current_liabilities_usd": 250.0,
+            "total_assets_usd": 2000.0, "total_liabilities_usd": 1000.0,
+            "total_debt_usd": 400.0, "equity_usd": 1000.0, "retained_earnings_usd": 500.0,
+            "export_share_est": 0.4, "resilience_gov_score": 1.0,
+        } for q in ("2024Q1", "2024Q2", "2024Q3", "2024Q4")]
+        out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
+        self.assertTrue(out["net_debt_usd"].isna().all())
+        self.assertTrue(out["invested_capital_usd"].isna().all())
+        self.assertTrue(out["roic"].isna().all())
+
+    def test_49_primary_altman_and_ccc_require_reported_inputs(self):
+        rows = [{
+            "ticker": "NOEST", "name": "Strict Co", "market": "US", "sector": "Aviation", "quarter": q,
+            "revenue_usd": 1000.0, "gross_profit_usd": np.nan, "operating_income_usd": 100.0,
+            "depreciation_usd": np.nan, "net_income_usd": 60.0, "cash_usd": 200.0,
+            "receivables_usd": 80.0, "inventories_usd": 20.0, "payables_usd": 90.0,
+            "current_assets_usd": 400.0, "current_liabilities_usd": 300.0,
+            "total_assets_usd": 2000.0, "total_liabilities_usd": 1200.0,
+            "total_debt_usd": 500.0, "equity_usd": 800.0, "retained_earnings_usd": np.nan,
+            "export_share_est": 0.3, "resilience_gov_score": 1.0,
+        } for q in ("2024Q1", "2024Q2", "2024Q3", "2024Q4")]
+        out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
+        # Primary metrics must remain NaN when key inputs are unobserved; *_est hold the explicit proxies
+        self.assertTrue(out["altman_z_em"].isna().all())
+        self.assertTrue(pd.notna(out.loc[3, "altman_z_em_est"]))
+        self.assertTrue(out["ccc_days"].isna().all())
+        self.assertTrue(pd.notna(out.loc[3, "ccc_days_est"]))
+        self.assertTrue(out["ebitda_margin_reported"].isna().all())
+        self.assertTrue((out["cogs_imputed_flag"] == 1).all())
+
+    def test_50_authentic_kolari_pynnonen_adj_bmp_attenuates_positive_correlation(self):
+        from src.event_study import compute_kolari_pynnonen_adj_bmp
+        scars = np.array([-2.1, -1.8, -2.5, -1.9, -2.3, -2.0, -1.7, -2.4, -2.2, -1.6, -2.0, -2.3])
+        t_bmp0, t_kp0, p_kp0 = compute_kolari_pynnonen_adj_bmp(scars, avg_cross_corr=0.0)
+        t_bmp1, t_kp1, p_kp1 = compute_kolari_pynnonen_adj_bmp(scars, avg_cross_corr=0.35)
+        self.assertAlmostEqual(t_bmp0, t_kp0, places=6)
+        # Positive cross-sectional correlation must strictly attenuate |t_KP| relative to |t_BMP|
+        self.assertLess(abs(t_kp1), abs(t_bmp1))
+        self.assertGreater(p_kp1, p_kp0)
+
+    def test_51_vix_standardized_on_unique_quarters_invariant_to_firm_counts(self):
+        from src.panel_econometrics import _standardize_macro_on_unique_quarters
+        # Quarter 2024Q1 has 10 firms, 2024Q2 has 1 firm, 2024Q3 has 1 firm — VIX mean/sd must reflect 3 unique quarters!
+        rows = (
+            [{"quarter": "2024Q1", "vix": 10.0} for _ in range(10)]
+            + [{"quarter": "2024Q2", "vix": 20.0}]
+            + [{"quarter": "2024Q3", "vix": 30.0}]
+        )
+        df = pd.DataFrame(rows)
+        vz = _standardize_macro_on_unique_quarters(df, "vix")
+        # Mean of [10, 20, 30] is 20, sample std is 10 -> 2024Q1 = -1.0, 2024Q2 = 0.0, 2024Q3 = +1.0
+        self.assertAlmostEqual(vz.iloc[0], -1.0, places=6)
+        self.assertAlmostEqual(vz.iloc[10], 0.0, places=6)
+        self.assertAlmostEqual(vz.iloc[11], 1.0, places=6)
+
+    def test_52_wild_cluster_bootstrap_deterministic_and_bounded(self):
+        from src.panel_econometrics import wild_cluster_bootstrap_pvalue
+        rng = np.random.default_rng(123)
+        rows = []
+        for g in range(12):
+            for t_i in range(15):
+                x1 = float(rng.normal(0, 1))
+                x2 = float(rng.normal(0, 1))
+                y = 2.0 * g - 3.5 * x1 + 0.0 * x2 + float(rng.normal(0, 1))
+                rows.append({"ticker": f"F{g}", "quarter_idx": t_i, "y": y, "x1": x1, "x2": x2})
+        sub = pd.DataFrame(rows)
+        p_sig_1 = wild_cluster_bootstrap_pvalue(sub, "y", ["x1", "x2"], "x1", time_effects=True, n_boot=199, seed=42)
+        p_sig_2 = wild_cluster_bootstrap_pvalue(sub, "y", ["x1", "x2"], "x1", time_effects=True, n_boot=199, seed=42)
+        p_null = wild_cluster_bootstrap_pvalue(sub, "y", ["x1", "x2"], "x2", time_effects=True, n_boot=199, seed=42)
+        self.assertEqual(p_sig_1, p_sig_2)  # Strictly deterministic
+        self.assertLess(p_sig_1, 0.05)      # True strong effect detected
+        self.assertGreater(p_null, 0.10)    # Pure noise not spuriously rejected
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.3 Final — Institutional Quantitative & Corporate Intelligence Engine
+GeoFin Resilience Engine v4.0 Final — Institutional Quantitative & Corporate Intelligence Engine
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from scipy import stats
 
 import config
 from app.domain_data import COMPANY_PROFILES
+from src.event_study import compute_event_portfolio_robustness  # single source of truth
 from src.financial_metrics import BIST_FUNCTIONAL_CURRENCY, TRY_FUNCTIONAL_BIST_TICKERS
 from src.io_utils import load_df
 
@@ -79,6 +80,8 @@ def _extract_verified_model(
         "pvalues": block.get("pvalues", {}),
         "fc_pvalues": fc.get("pvalues", {}) if isinstance(fc, dict) else {},
         "df_cluster": fc.get("df_cluster") if isinstance(fc, dict) else None,
+        "df_small_t": block.get("df_small_t"),
+        "wcb_pvalues": block.get("wild_cluster_bootstrap_p", {}),
         "fallback_triggered": block.get("fallback_triggered", False),
     }
     return {k: float(v) for k, v in params.items()}, "Empirical", meta
@@ -164,29 +167,9 @@ def load_workspace_data() -> dict[str, Any]:
     data["ev_firm"] = pd.read_csv(EVENT_FIRM_CSV) if EVENT_FIRM_CSV.exists() else pd.DataFrame()
     data["ev_sector"] = pd.read_csv(EVENT_SEC_CSV) if EVENT_SEC_CSV.exists() else pd.DataFrame()
     data["ev_by_event"] = pd.read_csv(EVENT_BY_EV_CSV) if EVENT_BY_EV_CSV.exists() else pd.DataFrame()
+    ep_path = config.OUTPUTS_DIR / "event_study_portfolio_robustness.csv"
+    data["ev_portfolio"] = pd.read_csv(ep_path) if ep_path.exists() else pd.DataFrame()
     return data
-
-
-def compute_event_portfolio_robustness(ev_firm: pd.DataFrame) -> pd.DataFrame:
-    if ev_firm is None or ev_firm.empty:
-        return pd.DataFrame()
-    port = ev_firm.groupby(["event_id", "sector", "market"], as_index=False)[["car_m5_m1", "car_m1_p5", "car_0_p20"]].mean()
-    rows = []
-    for (sec, mkt), grp in port.groupby(["sector", "market"]):
-        row: dict[str, Any] = {"sector": sec, "market": mkt, "n_events": int(len(grp))}
-        for col, tag in (("car_m5_m1", "m5_m1"), ("car_m1_p5", "m1_p5"), ("car_0_p20", "0_p20")):
-            vals = grp[col].dropna()
-            if len(vals) >= 2:
-                t_s, p_v = stats.ttest_1samp(vals, 0.0)
-                row[f"port_car_{tag}"] = round(float(vals.mean()), 2)
-                row[f"port_t_{tag}"] = round(float(t_s), 2)
-                row[f"port_p_{tag}"] = round(float(p_v), 4)
-            else:
-                row[f"port_car_{tag}"] = np.nan
-                row[f"port_t_{tag}"] = np.nan
-                row[f"port_p_{tag}"] = np.nan
-        rows.append(row)
-    return pd.DataFrame(rows).sort_values(["market", "sector"]).reset_index(drop=True)
 
 
 def evaluate_baseline_health(
@@ -196,7 +179,7 @@ def evaluate_baseline_health(
     net_debt_to_ebitda: float | None,
     cash_ratio: float,
     current_ratio: float = 1.25,
-    altman_z_em: float = 5.50,
+    altman_z_em: float | None = 5.50,
     sector: str = "All",
     is_neg_ebitda_distress: bool = False,
 ) -> dict[str, Any]:
@@ -225,12 +208,14 @@ def evaluate_baseline_health(
     p_eb = float(np.clip((ebitda_margin / max(8.0, norm["ebitda"])) * 8.0, 0.0, 10.0))
     p_prof = p_roic + p_eb
 
-    p_z = float(np.clip(((altman_z_em - 2.2) / 5.5) * 20.0, 0.0, 20.0))
+    z_valid = (altman_z_em is not None) and np.isfinite(altman_z_em)
+    z_v = float(altman_z_em) if z_valid else np.nan
+    p_z = float(np.clip(((z_v - 2.2) / 5.5) * 20.0, 0.0, 20.0)) if z_valid else 10.0
     p_abs_cash = float(np.clip((cash_ratio / 0.45) * 10.0, 0.0, 10.0))
 
     score = round(p_lev + p_liq + p_prof + p_z + p_abs_cash, 1)
 
-    if is_neg_ebitda_distress or (lev_valid and lev >= 5.0) or (roic_valid and roic_v < 0.0) or altman_z_em < 3.0:
+    if is_neg_ebitda_distress or (lev_valid and lev >= 5.0) or (roic_valid and roic_v < 0.0) or (z_valid and z_v < 3.0):
         tier = "FRAGILE"
     elif score >= 82.0 and lev_valid and lev <= 1.2 and cash_ratio >= 0.40 and roic_valid and roic_v >= 10.0:
         tier = "FORTRESS"
@@ -360,7 +345,8 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
 
     cash_ratio = float(np.clip(_pick("cash_ratio", 0.40), 0.01, 2.50))
     current_ratio = float(np.clip(_pick("current_ratio", 1.30), 0.15, 6.00))
-    altman_z_em = float(_pick("altman_z_em", 5.50))
+    has_latest_z = ("altman_z_em" in last) and pd.notna(last["altman_z_em"]) and np.isfinite(last["altman_z_em"])
+    altman_z_em = float(last["altman_z_em"]) if has_latest_z else np.nan
     sector = str(last.get("sector", "All"))
 
     bh = evaluate_baseline_health(
@@ -933,7 +919,8 @@ def build_company_scorecard(
 
     rows = [
         ("FAVÖK Marjı" if is_tr else "EBITDA Margin", _fmt(base_ent["base_ebitda"], "%"), _fmt(float(sub["ebitda_margin"].mean()), "%"), _fmt(float(sec_df["ebitda_margin"].median()), "%")),
-        ("ROIC (4Ç TTM)" if is_tr else "ROIC (4Q TTM)", base_ent["roic_display"], _fmt(roic_avg, "%"), _fmt(float(sec_df["roic"].median()), "%")),
+        ("ROIC (4Ç TTM, Dönem Sonu IC)" if is_tr else "ROIC (4Q TTM, Period-End IC)", base_ent["roic_display"], _fmt(roic_avg, "%"), _fmt(float(sec_df["roic"].median()), "%")),
+        ("ROIC (Ortalama Sermaye IC)" if is_tr else "ROIC (2-Pt Avg. Invested Cap.)", _fmt(float(last["roic_avg_ic"]) if ("roic_avg_ic" in last and pd.notna(last["roic_avg_ic"])) else np.nan, "%"), _fmt(float(sub["roic_avg_ic"].mean()) if ("roic_avg_ic" in sub.columns and sub["roic_avg_ic"].notna().any()) else np.nan, "%"), _fmt(float(sec_df["roic_avg_ic"].median()) if ("roic_avg_ic" in sec_df.columns and sec_df["roic_avg_ic"].notna().any()) else np.nan, "%")),
         ("Net Borç / FAVÖK (Gerçek)" if is_tr else "Net Debt / EBITDA (Actual)", base_ent["leverage_display"], _fmt(nd_avg, "x") if np.isfinite(nd_avg) else "N/M", _fmt(sec_nd_med, "x")),
         ("Gerçek Net Borç ($M)" if is_tr else "Actual Net Debt ($M)", f"${base_ent['net_debt_m']:,.1f}M" if pd.notna(base_ent["net_debt_m"]) else "N/A", f"${float(sub['net_debt_usd'].mean())/1e6:,.1f}M" if sub["net_debt_usd"].notna().any() else "N/A", f"${float(sec_df['net_debt_usd'].median())/1e6:,.1f}M" if sec_df["net_debt_usd"].notna().any() else "N/A"),
         ("Nakit Oranı" if is_tr else "Cash Ratio", _fmt(base_ent["cash_ratio"], "x"), _fmt(float(sub["cash_ratio"].mean()), "x"), _fmt(float(sec_df["cash_ratio"].median()), "x")),
@@ -1048,10 +1035,12 @@ def generate_executive_summary(
     )
     lim_txt = (
         f"{rel_note} İki Yönlü FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Kaldıraç` DK p={dk_p.get('gpr_x_lev', 0.016):.3f} / Küçük Küme t p={fc_p.get('gpr_x_lev', 0.026):.3f}.{lofo_str} "
-        f"Hayatta kalma yanlılığı, 3-çeyrek TTM örtüşmesi, statik ihracat payı tahmini ve %25 standart vergi varsayımı mevcuttur; yatırım tavsiyesi değildir."
+        f"Hayatta kalma yanlılığı, 3-çeyrek TTM örtüşmesi, statik ihracat payı tahmini ve %25 standart vergi varsayımı mevcuttur. "
+        f"**SPK & Yasal Uyarı:** Burada yer alan bilgi, analiz ve senaryolar yatırım danışmanlığı kapsamında değildir; kesin nedensellik kanıtı veya gelecek fiyat/kâr tahmini sunmaz."
         if is_tr else
         f"{rel_note} Two-Way FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Leverage` DK p={dk_p.get('gpr_x_lev', 0.016):.3f} / Small-Cluster t p={fc_p.get('gpr_x_lev', 0.026):.3f}.{lofo_str} "
-        f"Survivorship bias, 3-quarter TTM overlap, static export-share estimates, and a standardized 25% ROIC tax rate apply; scenario sensitivity only, not investment advice."
+        f"Survivorship bias, 3-quarter TTM overlap, static export-share estimates, and a standardized 25% ROIC tax rate apply. "
+        f"**Legal & Regulatory Notice:** Not investment advice under SEC/SPK regulations; reflects historical conditional associations and scenario sensitivities, not causal proof or financial forecasts."
     )
 
     sections = {

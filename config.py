@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine (v3.3) — Central Configuration
+GeoFin Resilience Engine (v4.0) — Central Configuration
 Geopolitical Shocks, Corporate Balance Sheet Resilience & C-Suite Strategy (2016–2026)
 """
 
@@ -21,7 +21,7 @@ END_YEAR = 2026
 # Override via environment variable: set SEC_USER_AGENT="YourName Research your@email.com"
 SEC_USER_AGENT = os.getenv(
     "SEC_USER_AGENT",
-    "GeoFinResilienceResearch/3.3 (set-SEC_USER_AGENT-env@geofin-open-project.org)",
+    ""  # Must be set via SEC_USER_AGENT env var before --live SEC API calls (SEC Fair Access Policy),
 )
 
 # Public Caldara & Iacoviello (2022, updated 2026) Geopolitical Risk Index dataset
@@ -158,4 +158,25 @@ SECTOR_COLORS = {
     "Aviation": "#B81D24",
     "Energy": "#D97706",
     "Industrials": "#008080",
+}
+
+# Analytical Provenance for Static Firm-Level Export/FX Revenue Share Estimates (`export_share_est`)
+# See docs/COMPANY_UNIVERSE_AND_COMPARABILITY.md for full filing references & annual-report basis.
+EXPORT_SHARE_PROVENANCE = {
+    "ASELS": "ASELSAN 2024–2025 Annual Report / KAP (~22% direct international defense revenue share)",
+    "OTKAR": "Otokar 2024–2025 Annual Report / KAP (~65% export share across bus & armored vehicle deliveries)",
+    "LMT":   "Lockheed Martin FY2024 Form 10-K Note 17 (~27% international / non-US customer sales)",
+    "RTX":   "RTX Corp FY2024 Form 10-K Segment & Geographic Footnote (~35% non-US revenue)",
+    "THYAO": "Turkish Airlines FY2024 Annual Report / KAP (~88% hard-currency USD/EUR passenger & cargo revenue)",
+    "PGSUS": "Pegasus Airlines FY2024 Annual Report / KAP (~78% international & EUR-indexed revenue)",
+    "DAL":   "Delta Air Lines FY2024 Form 10-K Geographic Revenue Breakdown (~30% international passenger/cargo)",
+    "UAL":   "United Airlines FY2024 Form 10-K Geographic Revenue Breakdown (~38% international routes)",
+    "TUPRS": "Tüpraş FY2024 Annual Report / KAP (~25% direct export share; domestic pricing USD-benchmarked)",
+    "PETKM": "Petkim FY2024 Annual Report / KAP (~32% direct export share; domestic pricing USD-indexed)",
+    "VLO":   "Valero Energy FY2024 Form 10-K Geographic Footnote (~28% non-US / export refined product sales)",
+    "XOM":   "Exxon Mobil FY2024 Form 10-K Geographic Footnote (~58% non-US upstream/downstream revenue)",
+    "FROTO": "Ford Otosan FY2024 Annual Report / KAP (~78% export revenue, predominantly EUR-denominated)",
+    "EREGL": "Erdemir FY2024 Annual Report / KAP (~24% direct export share; USD functional currency)",
+    "F":     "Ford Motor Co FY2024 Form 10-K Geographic Footnote (~34% non-US automotive revenue)",
+    "NUE":   "Nucor Corp FY2024 Form 10-K Geographic Footnote (~12% non-US / North American export share)",
 }

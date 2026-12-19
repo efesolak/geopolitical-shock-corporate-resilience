@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "project_version": "v3.3",
-  "generated_utc": "2026-12-19T09:46:43.093483+00:00",
+  "project_version": "v4.0",
+  "generated_utc": "2026-12-19T10:13:43.424455+00:00",
   "max_completed_quarter": "2026Q3",
   "environment": {
     "python": "3.14.0",
@@ -35,7 +35,7 @@
       "path": "data/processed/event_study_panel.csv",
       "size_bytes": 547099,
       "sha256": "cde1f2477d742838a6fe781caf4158079b5a2db23fc09c339e3dbda49d158dee",
-      "modified_utc": "2026-12-19T09:46:37.045207+00:00",
+      "modified_utc": "2026-12-19T10:13:35.882186+00:00",
       "rows": 2496,
       "columns": 14
     },
@@ -44,7 +44,7 @@
       "path": "data/processed/event_study_panel.parquet",
       "size_bytes": 59990,
       "sha256": "a21e00f8681a76bed63738206a05d4f723b50254124410e77420b6ece45fa4ad",
-      "modified_utc": "2026-12-19T09:46:37.055183+00:00"
+      "modified_utc": "2026-12-19T10:13:35.912169+00:00"
     },
     {
       "stage": "processed",
@@ -83,20 +83,20 @@
     {
       "stage": "processed",
       "path": "data/processed/panel_dataset.csv",
-      "size_bytes": 775540,
-      "sha256": "525d678216fbd8f5c01e914c2f181aae9815867836f83c56883f2c5b8f1c546f",
-      "modified_utc": "2026-12-19T09:46:36.437293+00:00",
+      "size_bytes": 816483,
+      "sha256": "82c29b69bca0edb28eec8a8459333e32858e4ba4822c5915b3edabc3395113bb",
+      "modified_utc": "2026-12-19T10:13:34.839473+00:00",
       "rows": 686,
-      "columns": 83,
+      "columns": 89,
       "min_quarter": "2016Q1",
       "max_quarter": "2026Q3"
     },
     {
       "stage": "processed",
       "path": "data/processed/panel_dataset.parquet",
-      "size_bytes": 308804,
-      "sha256": "46b3ff61cc8f7e18cd0ee4a06c8773bcdeacbd4ec39cff9332278751ea5cf1b3",
-      "modified_utc": "2026-12-19T09:46:36.452288+00:00"
+      "size_bytes": 332293,
+      "sha256": "7ab81ed94e348b7bec117f59ef3abed2ea6862e8eae5a79d75828de868e2ed85",
+      "modified_utc": "2026-12-19T10:13:34.903269+00:00"
     },
     {
       "stage": "processed",
@@ -151,75 +151,75 @@
       "path": "outputs/company_coverage_audit.csv",
       "size_bytes": 1117,
       "sha256": "6b64a768f5afd696f56f24d1cffd6f604207f7c63229cc08350c2ad042515b70",
-      "modified_utc": "2026-12-19T09:46:36.493428+00:00",
+      "modified_utc": "2026-12-19T10:13:35.078078+00:00",
       "rows": 16,
       "columns": 12
     },
     {
       "stage": "outputs",
       "path": "outputs/data_quality_audit.csv",
-      "size_bytes": 2323,
-      "sha256": "298d04d99118933dbbfc102b71925d1e5c55c2f7cfda3e333806d44af0f81c81",
-      "modified_utc": "2026-12-19T09:46:36.493428+00:00",
+      "size_bytes": 2723,
+      "sha256": "b9ff8aa5f7e2fb0e9412f8bbaef26823b210694757994a1d4761e1c69883ca6f",
+      "modified_utc": "2026-12-19T10:13:35.078078+00:00",
       "rows": 16,
-      "columns": 19
+      "columns": 24
     },
     {
       "stage": "outputs",
       "path": "outputs/event_study_by_event_summary.csv",
       "size_bytes": 7643,
       "sha256": "7b2c02248ec8e7785b615282ea3584fab7c2eb7a3733bb15f2598c92c78d1b94",
-      "modified_utc": "2026-12-19T09:46:37.063328+00:00",
+      "modified_utc": "2026-12-19T10:13:35.923718+00:00",
       "rows": 24,
       "columns": 19
     },
     {
       "stage": "outputs",
       "path": "outputs/event_study_firm_cars.csv",
-      "size_bytes": 15932,
-      "sha256": "9490cb1d1ade9dacce246046f22d6ef38392d59dbe45a22ccd66ee4b914360e4",
-      "modified_utc": "2026-12-19T09:46:37.060309+00:00",
+      "size_bytes": 17835,
+      "sha256": "add7202d2be0534f49c87f330ef6fb54b1a879549ee8447b8693eba4ecefcbb3",
+      "modified_utc": "2026-12-19T10:13:35.917168+00:00",
       "rows": 96,
-      "columns": 11
+      "columns": 12
     },
     {
       "stage": "outputs",
       "path": "outputs/event_study_portfolio_robustness.csv",
-      "size_bytes": 700,
-      "sha256": "a96e02b526281fe0333a79f4520f439c6ca227723a355768864939185fe9d0a8",
-      "modified_utc": "2026-12-19T09:46:37.092708+00:00",
+      "size_bytes": 958,
+      "sha256": "13642bcb50ffa6f0f872f62ba60792f7356d3cfee3058005c81377cb9236a0c4",
+      "modified_utc": "2026-12-19T10:13:35.923718+00:00",
       "rows": 8,
-      "columns": 12
+      "columns": 16
     },
     {
       "stage": "outputs",
       "path": "outputs/event_study_sector_summary.csv",
       "size_bytes": 2450,
       "sha256": "e68f67b5cc151c653f032e46f5d15fa7da19482a91b37a7e5611d7b612a4b1e0",
-      "modified_utc": "2026-12-19T09:46:37.061306+00:00",
+      "modified_utc": "2026-12-19T10:13:35.922164+00:00",
       "rows": 8,
       "columns": 18
     },
     {
       "stage": "outputs",
       "path": "outputs/live_run_summary.md",
-      "size_bytes": 1075,
-      "sha256": "9d52feb6c096dd9e2cc501a1ece681a49fbb5a23804325ef86e0c65825b2e587",
-      "modified_utc": "2026-12-19T09:46:42.984532+00:00"
+      "size_bytes": 1141,
+      "sha256": "2b6d88070ee2f4653c31ad585dd1a111d5eaf796b1226f1c5e2a8398f209a9c5",
+      "modified_utc": "2026-12-19T10:13:43.165603+00:00"
     },
     {
       "stage": "outputs",
       "path": "outputs/model_coefficients.json",
-      "size_bytes": 56742,
-      "sha256": "b7510ca61aaaaf5e939ca58ed5c0367d14995be2e665db6c615e693824de9868",
-      "modified_utc": "2026-12-19T09:46:40.496326+00:00"
+      "size_bytes": 63484,
+      "sha256": "a71b06882af58442d5727f5405c1b4d57280ecf6dafa04a59c1e0212e80a3dad",
+      "modified_utc": "2026-12-19T10:13:40.173185+00:00"
     },
     {
       "stage": "outputs",
       "path": "outputs/regression_results.md",
-      "size_bytes": 6474,
-      "sha256": "63092c3ee88c57ea234af7c90dfec14368bb51fcff1ca7e5202044bb56488cf7",
-      "modified_utc": "2026-12-19T09:46:40.496326+00:00"
+      "size_bytes": 6766,
+      "sha256": "7afab8c8803606709c79a076175f3714dc843b7b915dc465934501f30e88d601",
+      "modified_utc": "2026-12-19T10:13:40.178289+00:00"
     }
   ]
 }

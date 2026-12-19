@@ -1,4 +1,4 @@
-# Data Dictionary (`panel_dataset.csv` & Outputs — GeoFin v3.3)
+# Data Dictionary (`panel_dataset.csv` & Outputs — GeoFin v4.0)
 
 | Column / Field | Type | Unit / Scale | Definition & Provenance |
 |---|---|---|---|
@@ -28,3 +28,7 @@
 | `gpr_z`, `gprt_z`, `gpra_z`, `gprc_tur_z` | float | Z-score | Standardized Caldara–Iacoviello Global GPR, Threats, Acts, and Turkey Country GPR |
 | `brent_qoq_pct`, `vix`, `usdtry` | float | %, idx, FX | FRED / Yahoo quarterly macroeconomic controls |
 | `geo_risk_disclosure`, `resilience_gov_score` | float | /10k words | Word-boundary regex lexicon counts per 10,000 words in US 10-K Item 1A Risk Factors (`NaN` if missing) |
+| `operating_income_reported_usd`, `ebit_derived_flag` | float / int | USD / `0-1` | Strictly reported GAAP/IFRS Operating Income vs. `1` when derived via `PreTax + Interest` proxy |
+| `ebitda_margin_reported` | float | % | Strictly non-imputed EBITDA margin (requires observed `depreciation_usd`; `NaN` otherwise) |
+| `cogs_imputed_flag`, `ccc_days_est` | int / float | `0-1` / days | Primary `ccc_days` requires observed `gross_profit_usd`; 72%-COGS proxy isolated in `ccc_days_est` |
+| `altman_z_em_est` | float | score | Primary `altman_z_em` requires observed `retained_earnings_usd`; 50%-equity proxy isolated in `altman_z_em_est` |

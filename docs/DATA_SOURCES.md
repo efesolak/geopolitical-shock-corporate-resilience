@@ -1,4 +1,4 @@
-# Data Sources & Provenance Policy (GeoFin Resilience Engine v3.3)
+# Data Sources & Provenance Policy (GeoFin Resilience Engine v4.0)
 
 All datasets are sourced from zero-paid-key institutional public endpoints and tracked via SHA-256 checksums in `outputs/data_manifest.json` (`src/provenance.py`).
 
@@ -15,3 +15,6 @@ All datasets are sourced from zero-paid-key institutional public endpoints and t
 - Raw source files are stored separately under `data/raw/` and never overwritten by transformations in `data/processed/`.
 - Synthetic test datasets (`src/demo_data_generator.py`) are strictly isolated (`save=False` in unit tests; watermarked `visuals_demo_preview/` in `--demo` mode) and never mixed with empirical outputs.
 - Running `python run_all.py --recompute` or `--live` automatically regenerates `outputs/data_manifest.json` with SHA-256 hashes, row/column counts, quarter spans, and UTC timestamps.
+
+## SEC Filing Vintage & Look-Ahead Restatement Trade-Off
+Within each XBRL tag, `src/fetch_financials.py` prefers the latest `filed` date (capturing 10-Q/A and 10-K/A restatements) to ensure historical financial consistency. Reviewers should note that using restated figures rather than initial as-reported point-in-time filings introduces a standard **restatement look-ahead convention**: it is appropriate for corporate finance structural analysis, but must not be misinterpreted as a point-in-time live trading backtest.

@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.3 — Data Provenance & Reproducibility Manifest Generator
+GeoFin Resilience Engine v4.0 — Data Provenance & Reproducibility Manifest Generator
 Records SHA-256 checksums, file sizes, row counts, observation periods, and UTC timestamps
 for every raw, processed, and analytical output artifact without mutating source files.
 """
@@ -63,7 +63,7 @@ def build_data_manifest(save: bool = True) -> dict[str, Any]:
 
     manifest = {
         "schema_version": "1.0",
-        "project_version": "v3.3",
+        "project_version": "v4.0",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "max_completed_quarter": getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3"),
         "environment": {

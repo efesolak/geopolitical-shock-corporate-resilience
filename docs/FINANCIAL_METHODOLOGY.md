@@ -1,4 +1,4 @@
-# Financial Statement Analysis Methodology (GeoFin Resilience Engine v3.3)
+# Financial Statement Analysis Methodology (GeoFin Resilience Engine v4.0)
 
 ## 1. Accounting Standards & Cross-Country Comparability
 GeoFin compares **8 BIST-listed companies** (IFRS / Turkish Accounting Standards reported via İş Yatırım in IAS-21 USD) against **8 US-listed peers** (US GAAP via SEC EDGAR XBRL Company Facts) across four strategic sectors: Defense, Aviation, Energy/Refining, and Export-Oriented Industrials (2016Q1–2026Q3).
@@ -26,11 +26,14 @@ Under IAS 21 and KGK / TMS 29 rules:
 - **ROIC (Operating):**
   $$\text{ROIC}_t = \frac{\text{EBIT}_{\text{TTM},t} \times (1 - \tau)}{\text{Invested Capital}_t} \times 100, \quad \text{IC}_t = \text{Total Debt}_t + \text{Equity}_t - \text{Cash}_t$$
   - Standardized marginal corporate tax rate $\tau = 25\%$ (cross-country comparability convention; ignores deferred tax anomalies and loss carryforwards).
-  - **Missing-Debt Integrity:** Both `total_debt_usd` and `equity_usd` must be observed (`NaN` debt is **never** filled with `$0`, preventing artificial denominator shrinkage as previously observed in Ford `F`).
+  - **Missing-Debt & Missing-Cash Integrity:** `total_debt_usd`, `equity_usd`, AND `cash_usd` must all be observed (`NaN` debt or `NaN` cash is **never** filled with `$0` in Net Debt or Invested Capital).
   - **Average Invested Capital Sensitivity (`roic_avg_ic`):** Computed alongside period-end ROIC using $(\text{IC}_t + \text{IC}_{t-4}) / 2$ to verify robustness against rapid equity expansion (e.g., TMS 29).
   - **Standalone Quarterly ROIC (`roic_q_ann`):** Annualized single-quarter $\text{EBIT}_t \times 4 \times (1-\tau) / \text{IC}_t$ used to test zero TTM overlap.
-- **Cash Conversion Cycle (`ccc_days`):** Requires both `receivables_usd` and `payables_usd` to be observed (`DSO + DIO - DPO` on a 90-day quarterly convention); missing core working-capital rows return `NaN` rather than silently imputing 0 days.
+- **Cash Conversion Cycle (`ccc_days` vs. `ccc_days_est`):** Primary `ccc_days` strictly requires observed `gross_profit_usd`, `receivables_usd`, and `payables_usd` (no `72% × revenue` COGS guess). The proxy version using `72% × revenue` when `gross_profit_usd` is missing (e.g., airlines) is isolated in `ccc_days_est` with `cogs_imputed_flag = 1`.
 - **Altman Z''-Score (Emerging Markets & Non-Manufacturing Standard, Altman 2005):**
   $$Z'' = 3.25 + 6.56 X_1 + 3.26 X_2 + 6.72 X_3 + 1.05 X_4$$
-  Selected over the 1968 manufacturing Z-score because our universe includes airlines and service/defense integrators without market-cap-to-debt distortion. Missing `retained_earnings_usd` triggers an explicit `re_imputed_flag = 1`.
+  Selected over the 1968 manufacturing Z-score because our universe includes airlines and service/defense integrators without market-cap-to-debt distortion. **Primary `altman_z_em` strictly requires observed `retained_earnings_usd`** (returns `NaN` if missing — never injects a `50% × equity` guess into primary distress scores). The imputed proxy is isolated separately in `altman_z_em_est` with `re_imputed_flag = 1`.
 - **Composite Resilience Index (`0–100`):** Ex-post full-sample standardized descriptive benchmark dynamically re-weighted across observed pillars (Leverage 30%, Cash Ratio 25%, ROIC 25%, Altman Z'' 20%); missing pillars are never silently imputed as `0.0` (sample mean). Because standardization uses full-sample moments, it is a descriptive ranking tool, not an out-of-sample forecasting feature.
+
+## 5. Reported vs. Derived EBIT Separation
+When a US SEC filer omits `OperatingIncomeLoss` from its XBRL face (e.g., `XOM`), `fetch_financials.py` preserves `operating_income_reported_usd = NaN`, records `ebit_derived_flag = 1`, and isolates the `PreTax + Interest` proxy so downstream audits (`data_quality_audit.csv`) and econometric robustness checks (`reported_ebit_only_twoway`) quantify its exact impact.

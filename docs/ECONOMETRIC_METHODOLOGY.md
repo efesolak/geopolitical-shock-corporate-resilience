@@ -1,4 +1,4 @@
-# Econometric & Event Study Methodology (GeoFin Resilience Engine v3.3)
+# Econometric & Event Study Methodology (GeoFin Resilience Engine v4.0)
 
 ## 1. Research Question & Identification Positioning
 **Research Question:** How do geopolitical risk shocks (threats vs. actual conflicts) transmit to corporate equity valuations and operating capital efficiency (ROIC / EBITDA), and does pre-shock balance-sheet strength mitigate crisis-period capital erosion?
@@ -9,11 +9,13 @@
 - **Market Model:** $R_{i,t} = \alpha_i + \beta_i R_{m,t} + \varepsilon_{i,t}$, estimated over `[-150, -30]` trading days prior to each event date $t=0$ against market-matched benchmarks (`XU100` for BIST, `S&P 500` for US).
 - **Windows:** Anticipation `CAR[-5, -1]`, Shock Reaction `CAR[-1, +5]`, and Post-Shock Adjustment `CAR[0, +20]`.
 - **Multiple Hypothesis Testing:** Across the 8 sector–market cells, raw p-values are accompanied by **Benjamini–Hochberg FDR (`q-val`)** and **Bonferroni (`p-bonf`)** corrections.
-- **Cross-Sectional Event-Date Clustering (Kolari & Pynnönen 2010):** Because two firms in the same sector share identical event dates, firm-level t-tests (`n=12`) can overstate precision. GeoFin collapses each `(event_id, sector, market)` cell into an equal-weighted portfolio (`n=6` independent events) and reports portfolio-level t-tests alongside firm-level tests.
+- **Dual Cross-Sectional Dependence Controls:**
+  1. **Jaffe (1974) / Brown & Warner (1985) Event-Portfolio Time-Series t-test:** Collapses same-day sector–market firms into equal-weighted portfolios (`n = 6` independent shock events).
+  2. **Authentic Kolari & Pynnönen (2010, *RFS*) ADJ-BMP Test (`t_KP`):** Computes standardized CARs (`SCAR`) with Patell/BMP finite-sample forecast variance and applies the exact correlation adjustment $\sqrt{(1 - \bar{r}) / (1 + (n-1)\bar{r})}$ using actual pairwise estimation-window residual correlations $\bar{r}$.
 - **Overlapping Window & After-Hours Caveat:** Because 2023Q4 Middle East (`2023-10-09`) and 2024Q1 Red Sea (`2024-01-12`) occur ~65 trading days apart, the `[-150, -30]` estimation window of the 2024 shock includes the 2023 shock. Additionally, US Reciprocal Tariffs (EO 14257) were announced after US market close on `2025-04-02`, so initial price discovery occurs on `t=+1` (`2025-04-03`), fully captured within `[-1, +5]` and `[0, +20]`.
 
 ## 3. Panel Econometric Specifications (M1–M5)
-All panel models operate on completed quarters (`2016Q1–2026Q3`), without zero-imputation of missing regressors (including `brent_qoq_pct`, which is no longer zero-filled in v3.3).
+All panel models operate on completed quarters (`2016Q1–2026Q3`), without zero-imputation of missing regressors (including `brent_qoq_pct`, which is no longer zero-filled in v4.0).
 
 - **M1 (Baseline EBITDA, Firm FE):** $\text{EBITDA}_{i,t} = \alpha_i + \beta_1 \text{GPR}_{z,t} + \beta_2 \Delta\text{Brent}_{t} + \beta_3 \text{VIX}_{z,t} + \gamma \text{TMS29}_{i,t} + \varepsilon_{i,t}$
 - **M2 (Threats vs. Acts & Regional Risk, Firm FE):** Replaces global GPR with `GPRT_z`, `GPRA_z`, and `GPRC_TUR_z × BIST_i`.
@@ -25,8 +27,11 @@ All panel models operate on completed quarters (`2016Q1–2026Q3`), without zero
 - **M5 (Experimental US 10-K Governance NLP, Firm FE, 8 US firms):** Evaluates `GPR_z × ResilienceGovScore_{i,t-1}`. Statistically insignificant (`p > 0.60`); disabled by default in the simulator.
 
 ## 4. Covariance Estimation & Small-Cluster Inference
-- **Driscoll–Kraay (1998) SE:** Bartlett kernel with bandwidth $\lfloor T^{1/3} \rfloor$, robust to cross-sectional dependence and autocorrelation.
-- **Small-Cluster Firm-Clustered SE:** Because $G = 16$ firms is small, standard normal asymptotic p-values can over-reject; v3.2+ computes conservative **small-cluster $t$-distribution p-values with $df = G - 1 = 15$** ($df = 7$ for US-only M5).
+- **Small-Sample Inference Triad (`G = 16`, `T ≈ 39`):**
+  1. **Driscoll–Kraay (1998) SE with Stata `xtscc` small-T degrees of freedom (`df = T - 1`):** Conservative relative to asymptotic normal or `df = n - p` inference.
+  2. **Firm-Clustered SE with Small-Cluster `t(df = G - 1 = 15)`** (`df = 7` for US-only M5).
+  3. **Restricted Rademacher Wild Cluster Bootstrap (`B = 999`, `seed = 42`, Cameron, Gelbach & Miller 2008):** Non-parametric small-cluster p-value for primary `M4_ROIC_TwoWay_FE`.
+- **Quarter-Level Macro Standardization:** Common macro controls (`vix_z`, `gpr_z`, `gprt_z`, `gpra_z`) are standardized strictly on unique calendar quarters so unbalanced firm counts never bias standardization.
 
 ## 5. Robustness Suite
 1. **Sample Coverage Sensitivity:** Full 16 firms vs. Excl. Ford (15 firms) vs. High-Coverage Balanced (14 firms).
@@ -45,3 +50,5 @@ All panel models operate on completed quarters (`2016Q1–2026Q3`), without zero
 - Driscoll, J. C., & Kraay, A. C. (1998). Consistent Covariance Matrix Estimation with Spatially Dependent Panel Data. *Review of Economics and Statistics*, 80(4), 549–560.
 - Kolari, J. W., & Pynnönen, S. (2010). Event Study Testing with Cross-Sectional Correlation of Abnormal Returns. *Review of Financial Studies*, 23(11), 3996–4025.
 - MacKinlay, A. C. (1997). Event Studies in Economics and Finance. *Journal of Economic Literature*, 35(1), 13–39.
+- Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-Based Improvements for Inference with Clustered Errors. *Review of Economics and Statistics*, 90(3), 414–427.
+- Jaffe, J. F. (1974). Special Information and Insider Trading. *Journal of Business*, 47(3), 410–428.

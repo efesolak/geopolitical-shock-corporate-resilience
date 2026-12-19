@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.3 Final — Full Bilingual Localization Layer (English / Turkish)
+GeoFin Resilience Engine v4.0 Final — Full Bilingual Localization Layer (English / Turkish)
 Covers 4-tier classification, Baseline vs. Impact separation, Two-Way FE / LOFO / Zero-Overlap
 robustness panels, significance-filtered simulation, editable Layer 2 assumptions, and IAS-21 TMS 29.
 """
@@ -7,7 +7,7 @@ robustness panels, significance-filtered simulation, editable Layer 2 assumption
 from __future__ import annotations
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
-    "app_title": {"en": "GeoFin Resilience Engine v3.3", "tr": "GeoFin Dayanıklılık Motoru v3.3"},
+    "app_title": {"en": "GeoFin Resilience Engine v4.0", "tr": "GeoFin Dayanıklılık Motoru v4.0"},
     "app_subtitle": {
         "en": "Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform (16 BIST & US Firms | 2016Q1–{max_q})",
         "tr": "Bütünleşik Finansal İstihbarat, Jeopolitik Risk ve Kurumsal Strateji Platformu (16 BIST & ABD Şirketi | 2016Q1–{max_q})",
@@ -63,15 +63,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "sb_lev": {"en": "Model Leverage Input (Net Debt / EBITDA, x)", "tr": "Model Kaldıraç Girdisi (Net Borç / FAVÖK, x)"},
     "sb_cash": {"en": "Cash Ratio (Cash / ST Liab)", "tr": "Nakit Oranı (Nakit / KV Yük.)"},
     "sb_export": {"en": "Hard-Currency / Export Revenue Share", "tr": "Döviz / İhracat Gelir Payı"},
-    "sb_l2_hdr": {"en": "⚙️ Layer 2 Accounting & Ops Assumptions", "tr": "⚙️ Katman 2 Muhasebe & Operasyonel Varsayımlar"},
+    "sb_l2_hdr": {"en": "⚙️ Layer 3 Analyst Ops & Accounting Assumptions", "tr": "⚙️ Katman 3 Analist Operasyonel & Muhasebe Varsayımları"},
     "sb_l2_float": {"en": "Floating-Rate Debt Share (%)", "tr": "Değişken Faizli Borç Payı (%)"},
     "sb_l2_nwc": {"en": "NWC Conversion Factor (% of Daily COGS)", "tr": "NWC Dönüşüm Katsayısı (Günlük SMM %)"},
     "sb_l2_oil": {"en": "Generic Oil Cost Drag (EBITDA pp per +10% Brent)", "tr": "Genel Petrol Maliyet Etkisi (+%10 Brent'te FAVÖK puan)"},
     "sb_l2_freight": {"en": "Freight Sensitivity (EBITDA pp per +10%)", "tr": "Navlun Duyarlılığı (+%10'da FAVÖK puan)"},
     "sb_l2_demand": {"en": "Demand Elasticity (EBITDA pp per +10%)", "tr": "Talep Esnekliği (+%10'da FAVÖK puan)"},
     "sb_exp_hdr": {"en": "4. Experimental Overlay (M5)", "tr": "4. Deneysel Katman (M5)"},
-    "sb_m5_toggle": {"en": "Enable Experimental US 10-K Governance (M5)", "tr": "Deneysel ABD 10-K Yönetişim Katmanını Aç (M5)"},
-    "sb_gov_slider": {"en": "10-K Governance Score (Observed 0–{max_g:.1f})", "tr": "10-K Yönetişim Skoru (Gözlenen 0–{max_g:.1f})"},
+    "sb_m5_toggle": {"en": "Enable Experimental 10-K Disclosure Intensity (M5)", "tr": "Deneysel 10-K Risk-Açıklama Yoğunluğunu Aç (M5)"},
+    "sb_gov_slider": {"en": "10-K Disclosure Intensity / 10k words (0–{max_g:.1f})", "tr": "10-K Açıklama Yoğunluğu / 10bin kelime (0–{max_g:.1f})"},
 
     "tier_FORTRESS": {"en": "FORTRESS", "tr": "ZIRHLI"},
     "tier_FORTRESS_sub": {"en": "Very Strong Financial Resilience", "tr": "Çok Güçlü Finansal Dayanıklılık"},
@@ -127,15 +127,19 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
 
     "layer_notice_body": {
         "en": (
-            "**Layer 1 (Empirical Two-Way FE Econometrics):** Primary Model 4 (`M4_TwoWay_FE`, Firm + Quarter FE, N={n_m4}, IAS-21 TMS 29) isolates the leverage channel (`GPR×Lev={b_lev:+.3f}`, DK p={p_lev_dk} / Small-Cluster t p={p_lev_fc}) using `ΔGPR_z = {w_gprt:.4f}·ΔGPRT + {w_gpra:.4f}·ΔGPRA` (R²={r2:.4f}). "
-            "Cash interaction (`GPR×Cash`, DK p={p_cash_dk}) and pooled M3 balance-sheet interactions are insignificant; with Strict Discipline ON, pooled M3 sample-composition gains are suppressed so generic EBITDA stress flows cleanly from Layer 2 operational channels. "
-            "**Layer 2 (Editable Accounting & NWC Identities):** Supply delays (`ΔNWC = {nwc_pct:.0f}% × COGS/360 × Days`), floating-debt interest (`{flt_pct:.0f}%` floating), freight, FX, and demand are modeled transparently and can be customized in the sidebar."
+            "**3-Layer Transparency:** **Layer 1 (Historical Reported Financials):** Verified SEC/BIST statements (strict non-imputation; missing values flagged). "
+            "**Layer 2 (Empirical Panel Econometrics):** Primary Two-Way FE Model 4 (`N={n_m4}`, IAS-21 TMS 29) isolates `GPR×Lev={b_lev:+.3f}` (DK df=T-1 p={p_lev_dk} / Clust t p={p_lev_fc} / WCB p={p_lev_wcb}; `ΔGPR_z = {w_gprt:.4f}·ΔGPRT + {w_gpra:.4f}·ΔGPRA`, R²={r2:.4f}); insignificant `GPR×Cash` (p={p_cash_dk}) & pooled M3 noise are suppressed when Strict Discipline is ON. "
+            "**Layer 3 (Editable Analyst Assumptions & Accounting Identities):** Fixed-cost operating deleverage (volume drop hits revenue & compresses margin via fixed overhead), `ΔNWC = {nwc_pct:.0f}% × COGS/360 × Days`, and `{flt_pct:.0f}%` floating-debt rate cost are customizable in the sidebar."
         ),
         "tr": (
-            "**Katman 1 (Ampirik İki Yönlü Sabit Etki Ekonometrisi):** Ana Model 4 (`M4_TwoWay_FE`, Firma + Çeyrek FE, N={n_m4}, IAS-21 TMS 29) tüm küresel makro şokları emerek kaldıraç kanalını (`GPR×Kaldıraç={b_lev:+.3f}`, DK p={p_lev_dk} / Küçük Küme t p={p_lev_fc}) ayrıştırır (`ΔGPR_z = {w_gprt:.4f}·ΔGPRT + {w_gpra:.4f}·ΔGPRA`, R²={r2:.4f}). "
-            "Nakit etkileşimi (DK p={p_cash_dk}) ve havuzlanmış M3 bilanço etkileşimleri anlamsızdır; Sıkı Disiplin açıkken havuzlanmış M3 örneklem-bileşimi kârı bastırılır ve genel FAVÖK stresi şeffafça Katman 2 operasyonel kanallardan hesaplanır. "
-            "**Katman 2 (Özelleştirilebilir Muhasebe & NWC Özdeşlikleri):** Tedarik gecikmesi (`ΔNWC = %{nwc_pct:.0f} × SMM/360 × Gün`), değişken faizli borç (`%{flt_pct:.0f}`), navlun, kur ve talep sol menüden düzenlenebilir."
+            "**3 Katmanlı Şeffaf Mimari:** **Katman 1 (Tarihsel Raporlanan Finansallar):** Doğrulanmış SEC/BIST tabloları (eksik nakit/borç/geçmiş yıl kârı sıfırla doldurulmaz). "
+            "**Katman 2 (Ampirik Panel Ekonometrisi):** İki Yönlü FE Model 4 (`N={n_m4}`, IAS-21 TMS 29) `GPR×Kaldıraç={b_lev:+.3f}` etkisini ayrıştırır (DK df=T-1 p={p_lev_dk} / Küçük Küme t p={p_lev_fc} / Wild Bootstrap p={p_lev_wcb}; `ΔGPR_z = {w_gprt:.4f}·ΔGPRT + {w_gpra:.4f}·ΔGPRA`, R²={r2:.4f}); Sıkı Disiplin açıkken anlamsız nakit (p={p_cash_dk}) ve havuz M3 gürültüsü bastırılır. "
+            "**Katman 3 (Düzenlenebilir Analist & Muhasebe Özdeşlikleri):** Sabit maliyet operasyonel kaldıracı (talep düşüşü hacimle ciroyu azaltırken sabit gider yüküyle marjı sıkıştırır), `ΔNWC = %{nwc_pct:.0f} × SMM/360 × Gün` ve `%{flt_pct:.0f}` değişken faizli borç maliyeti sol menüden özelleştirilebilir."
         ),
+    },
+    "tier_heuristic_note": {
+        "en": "ℹ️ *`FORTRESS / RESILIENT / MODERATE / FRAGILE` are internal heuristic balance-sheet tiers derived from weighted financial ratios—not external credit ratings (e.g., S&P, Moody's, Fitch).*",
+        "tr": "ℹ️ *`ZIRHLI / DAYANIKLI / ORTA / KIRILGAN` etiketleri finansal oran ağırlıklarıyla üretilen dahili analitik dayanıklılık kademeleridir; bağımsız kredi derecelendirme notu (S&P/Moody's/Fitch) değildir.*",
     },
     "sec_3case": {"en": "Base vs. Adverse vs. Severe Scenario Comparison", "tr": "Baz, Olumsuz ve Ağır Kriz Senaryo Karşılaştırması"},
     "sec_bridges": {"en": "Interactive Financial Impact Bridges", "tr": "İnteraktif Finansal Etki Köprüleri"},
@@ -159,8 +163,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "crisis_window": {"en": "Event Window (Cumulative Abnormal Return)", "tr": "Olay Penceresi (Kümülatif Anormal Getiri)"},
     "crisis_sector_select": {"en": "Highlight Sector Across All 6 Crises", "tr": "Tüm 6 Krizde Öne Çıkarılacak Sektör"},
     "crisis_mt_note": {
-        "en": "Multiple-testing & event-date clustering discipline: Firm-level BH FDR (`q-val`) & Bonferroni (`p-bonf`) are paired with Kolari–Pynnönen event-portfolio collapsing (`n=6` independent events). Note: 2023Q4 Middle East and 2024Q1 Red Sea estimation windows `[-150, -30]` partially overlap.",
-        "tr": "Çoklu test ve olay-tarihi kümelenme disiplini: Firma bazlı BH FDR (`q-val`) ve Bonferroni (`p-bonf`) yanında Kolari–Pynnönen olay-portföy testi (`n=6` bağımsız kriz) raporlanır. Not: 2023Q4 Orta Doğu ile 2024Q1 Kızıldeniz tahmin pencereleri `[-150, -30]` kısmen örtüşmektedir.",
+        "en": "Multiple-testing & cross-sectional dependence discipline: Firm-level BH FDR (`q-val`) & Bonferroni (`p-bonf`) are paired with **both** the Jaffe (1974) Equal-Weighted Event-Portfolio t-test (`n=6` independent events) and the authentic **Kolari & Pynnönen (2010) ADJ-BMP** correlation-adjusted test (`t_KP`, using actual estimation-window residual correlations). Note: 2023Q4 & 2024Q1 `[-150, -30]` estimation windows partially overlap.",
+        "tr": "Çoklu test ve yatay-kesit bağımlılık disiplini: Firma bazlı BH FDR (`q-val`) ve Bonferroni (`p-bonf`) yanında **hem** Jaffe (1974) Eşit Ağırlıklı Olay-Portföy t-testi (`n=6` bağımsız kriz) **hem** de gerçek tahmin penceresi kalıntı korelasyonlarıyla hesaplanan **Kolari & Pynnönen (2010) ADJ-BMP (`t_KP`)** testi raporlanır. Not: 2023Q4–2024Q1 `[-150, -30]` tahmin pencereleri kısmen örtüşmektedir.",
     },
 
     "map_hdr": {"en": "Supply Chain & Global Geopolitical Chokepoint Exposure Map", "tr": "Tedarik Zinciri & Küresel Jeopolitik Darboğaz Haritası"},
@@ -192,6 +196,27 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "tr": "ör. İki Yönlü FE ve LOFO sağlamlık testi ne diyor? / Hangi BIST şirketleri TMS 29'dan muaf?",
     },
     "ask_btn": {"en": "Run Data Query", "tr": "Veri Sorgusunu Çalıştır"},
+    # Legal, Regulatory (SPK / SEC) & Methodological Disclaimers
+    "legal_sidebar_note": {
+        "en": "⚖️ **Research & Decision-Support Only:** Not investment advice, price/earnings forecasting, or causal proof. Provided *AS IS* for educational & corporate risk analysis.",
+        "tr": "⚖️ **Yalnızca Araştırma & Karar Destek:** Yatırım danışmanlığı, fiyat/kâr tahmini veya nedensellik garantisi değildir (SPK uyumlu bilgilendirme).",
+    },
+    "legal_footer_hdr": {
+        "en": "⚖️ Legal Notice, Regulatory Disclaimer & Methodological Boundaries",
+        "tr": "⚖️ Yasal Uyarı, SPK Bilgilendirmesi & Metodolojik Sınırlar",
+    },
+    "legal_footer_body": {
+        "en": (
+            "**1. Non-Advisory / No Investment Recommendation:** All data, analytics, econometric estimates, and stress-test scenarios on this platform are provided solely for academic research, educational, and corporate risk-management decision-support purposes. Nothing herein constitutes investment advice, portfolio management, brokerage, or a solicitation to buy, sell, or hold any security under US SEC regulations, Turkish Capital Markets Board (SPK) rules, or any other jurisdiction.\n\n"
+            "**2. No Causality or Forecast Guarantee:** Panel regressions and event studies reflect historical conditional associations across 16 surviving large-cap firms—not proven causal effects or guaranteed predictions of future earnings, stock prices, or market behavior. Layer 2 scenario outputs depend on user-editable accounting assumptions.\n\n"
+            "**3. Public Data & No Liability (AS IS):** Financial and macroeconomic series are sourced from public endpoints (SEC EDGAR, İş Yatırım, Caldara–Iacoviello GPR, FRED, Yahoo Finance) and provided *AS IS* without warranty of completeness, accuracy, or timeliness. Users are solely responsible for verifying official company filings (KAP / SEC) before making any financial or strategic decision; the author assumes zero liability for any direct or indirect loss."
+        ),
+        "tr": (
+            "**1. SPK Yasal Uyarısı (Yatırım Danışmanlığı Kapsamında Değildir):** Bu platformda yer alan tüm veri, analiz, ekonometrik tahmin, senaryo ve yorumlar yalnızca akademik araştırma, eğitim ve kurumsal risk analitiği karar desteği amacıyla sunulmaktadır. **Burada yer alan yatırım bilgi, yorum ve tavsiyeleri yatırım danışmanlığı kapsamında değildir.** Yatırım danışmanlığı hizmeti; aracı kurumlar, portföy yönetim şirketleri ve mevduat kabul etmeyen bankalar ile müşteri arasında imzalanacak yatırım danışmanlığı sözleşmesi çerçevesinde sunulmaktadır. Hiçbir çıktı herhangi bir sermaye piyasası aracının alım, satım veya elde tutulması yönünde tavsiye niteliği taşımaz.\n\n"
+            "**2. Nedensellik ve Tahmin Garantisi Yoktur:** Panel sabit etki regresyonları ve olay çalışması bulguları, 16 büyük ölçekli şirket üzerindeki tarihsel koşullu ilişkileri yansıtır; kesin nedensellik kanıtı veya gelecek dönem hisse fiyatı/kâr tahmini değildir. Katman 2 stres testi çıktıları açık muhasebe özdeşliklerine ve kullanıcı varsayımlarına dayalı senaryo duyarlılığıdır.\n\n"
+            "**3. Kamuya Açık Veri & Sorumluluk Reddi ('Olduğu Gibi'):** Finansal ve makro veriler kamuya açık kaynaklardan (SEC EDGAR, İş Yatırım, Caldara–Iacoviello GPR, FRED, Yahoo Finance) derlenmiş olup eksiksizlik, güncellik veya ticari kullanım garantisi olmaksızın *olduğu gibi* sunulmaktadır. Resmi KAP ve SEC bildirimlerinin teyidi kullanıcının sorumluluğundadır; bu platformdaki çıktılara dayanılarak alınacak kararlar sonucu doğabilecek doğrudan veya dolaylı zararlardan yazar sorumlu tutulamaz."
+        ),
+    },
 }
 
 
