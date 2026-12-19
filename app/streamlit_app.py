@@ -1,7 +1,7 @@
 """
 GeoFin Resilience Engine (v2.1) — Interactive C-Suite Geopolitical Stress Test Simulator
 Run with: streamlit run app/streamlit_app.py
-v2.1: Per-model empirical vs. fallback verification, covariance diagnostics, and data-quality transparency.
+v2.1: Theme-adaptive Plotly charts, model-scoped statistical transparency, and per-model provenance verification.
 """
 
 from __future__ import annotations
@@ -101,6 +101,30 @@ def load_model_bundle(coef_path: Path = COEF_PATH) -> dict[str, Any]:
     return bundle
 
 
+def _style_plotly_fig(fig: Any, y_title: str, height: int = 410) -> Any:
+    """Configure chart colors cleanly across both dark and light Streamlit themes."""
+    fig.update_layout(
+        height=height,
+        margin=dict(t=28, b=28, l=30, r=25),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(248,250,252,0.92)",
+        font=dict(color="#64748B", size=12),
+        xaxis=dict(
+            showgrid=False,
+            linecolor="#94A3B8",
+            tickfont=dict(color="#64748B", size=11),
+        ),
+        yaxis=dict(
+            title=dict(text=y_title, font=dict(color="#64748B", size=12)),
+            showgrid=True,
+            gridcolor="rgba(148,163,184,0.25)",
+            linecolor="#94A3B8",
+            tickfont=dict(color="#64748B", size=11),
+        ),
+    )
+    return fig
+
+
 def run_app() -> None:
     import pandas as pd
     import plotly.graph_objects as go
@@ -117,9 +141,9 @@ def run_app() -> None:
 
     st.markdown("## 🛡️ GeoFin Resilience Engine v2.1: C-Suite Geopolitical Stress Test")
     st.caption(
-        "Scenario-analysis engine quantifying how war threats (GPRT), armed conflict acts (GPRA), energy chokepoints, "
-        "and balance-sheet architecture shape corporate EBITDA margins and ROIC across 16 BIST & US peers (2016–2026). "
-        "Outputs represent econometric stress-test scenarios, not point financial forecasts."
+        "Scenario-analysis engine comparing two separate panel fixed-effects specifications across 16 BIST & US firms (2016–2026): "
+        "Model 4 (ROIC Shield, capital-efficiency dependent variable) and Model 3 (EBITDA Margin Shield, operating-margin dependent variable). "
+        "Outputs represent econometric stress-test scenarios, not point financial forecasts or causal guarantees."
     )
 
     # Transparent Per-Model Provenance Banner
@@ -151,8 +175,8 @@ def run_app() -> None:
         p_gprt, p_gpra, p_oil = PRESETS[preset]
 
         sector_choice = st.selectbox(
-            "Target Sector Calibration",
-            ["All Sectors (Pooled Model)", "Defense", "Aviation", "Energy", "Industrials"],
+            "Target Sector Calibration (EBITDA Bridge)",
+            ["All 16 Firms (Pooled M3)", "Defense", "Aviation", "Energy", "Industrials"],
         )
         dgprt = st.slider("GPR Threats Shock (ΔGPRT, Std Dev)", 0.0, 3.5, float(p_gprt), 0.1)
         dgpra = st.slider("GPR Acts Shock (ΔGPRA, Std Dev)", 0.0, 3.5, float(p_gpra), 0.1)
@@ -167,7 +191,7 @@ def run_app() -> None:
         export_share = st.slider("Hard-Currency / Export Revenue Share", 0.0, 1.0, 0.45, 0.05)
         gov_score = st.slider("Crisis Governance & ERM Readiness (0–30)", 2.0, 30.0, 15.0, 1.0)
 
-    # Pick pooled M3 or verified sector-calibrated elasticities
+    # Pick verified sector-calibrated elasticities or pooled M3
     using_sector = sector_choice in sector_models
     active_m = sector_models[sector_choice] if using_sector else m3
 
@@ -194,20 +218,31 @@ def run_app() -> None:
     roic_delta = roic_oil + roic_lev + roic_cash + roic_gov
     stressed_roic = base_roic + roic_delta
 
+    # Verdict based primarily on ROIC shield (M4) and EBITDA sensitivity
     if roic_delta >= -1.5 and total_ebitda_delta >= -1.5:
-        verdict = "FORTRESS (Shock-Absorbing)"
+        verdict = "FORTRESS"
+        verdict_sub = "Shock-Absorbing"
     elif roic_delta >= -5.0 and total_ebitda_delta >= -4.5:
-        verdict = "MODERATE EXPOSURE (Manageable)"
+        verdict = "MODERATE"
+        verdict_sub = "Manageable Exposure"
     else:
-        verdict = "FRAGILE (Board Action Required)"
+        verdict = "FRAGILE"
+        verdict_sub = "Board Action Required"
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Stressed EBITDA Margin", f"{stressed_ebitda:.1f}%", f"{total_ebitda_delta:+.2f} pp")
-    c2.metric("Stressed ROIC (M4 Shield)", f"{stressed_roic:.1f}%", f"{roic_delta:+.2f} pp")
+    c1.metric("Stressed EBITDA (M3 — Stat. Insignificant)", f"{stressed_ebitda:.1f}%", f"{total_ebitda_delta:+.2f} pp")
+    c2.metric("Stressed ROIC (M4 — Flagship Shield)", f"{stressed_roic:.1f}%", f"{roic_delta:+.2f} pp")
     c3.metric("Combined GPR Shock", f"+{dgpr:.2f} SD", f"Oil {oil_chg:+.0f}%")
-    c4.metric("Resilience Verdict", verdict)
+    c4.metric("Resilience Regime", verdict, verdict_sub)
 
-    tab1, tab2 = st.tabs(["ROIC Shield Bridge (Flagship Model 4)", "EBITDA Margin Bridge (Model 3 / Sector)"])
+    st.info(
+        "**Model Scope & Statistical Note:** Model 4 (`roic`, N=568) is the primary statistically significant shield specification "
+        "(Cash Ratio p=0.023**, GPR×Cash p=0.039**, Net Debt/EBITDA p=0.030**, GPR×Leverage p=0.055*). "
+        "By contrast, in pooled Model 3 (`ebitda_margin`, N=569, Within R²=0.066), individual GPR threat/act and balance-sheet interaction "
+        "p-values are statistically insignificant (p > 0.28); positive default EBITDA movement reflects pooled sample averages and should not be read as a guaranteed profit boost."
+    )
+
+    tab1, tab2 = st.tabs(["ROIC Shield Bridge (Model 4 — Statistically Significant)", "EBITDA Margin Bridge (Model 3 — Exploratory)"])
 
     with tab1:
         wf_roic = go.Figure(
@@ -224,17 +259,17 @@ def run_app() -> None:
                     f"{roic_cash:+.2f}", f"{roic_gov:+.2f}", f"{stressed_roic:.1f}%",
                 ],
                 textposition="outside",
-                increasing={"marker": {"color": "#008080"}},
-                decreasing={"marker": {"color": "#B81D24"}},
-                totals={"marker": {"color": "#1B365D"}},
+                textfont=dict(color="#1E293B", size=11),
+                increasing={"marker": {"color": "#0D9488"}},
+                decreasing={"marker": {"color": "#DC2626"}},
+                totals={"marker": {"color": "#1E3A8A"}},
             )
         )
-        wf_roic.update_layout(height=400, margin=dict(t=25, b=25, l=25, r=25), plot_bgcolor="white", yaxis_title="ROIC (%)")
-        st.plotly_chart(wf_roic, use_container_width=True)
+        st.plotly_chart(_style_plotly_fig(wf_roic, "ROIC (%)"), use_container_width=True)
 
     with tab2:
-        src_note = f"Sector Model: {sector_choice}" if using_sector else f"Pooled M3 ({sources['M3']})"
-        st.caption(f"Active EBITDA Calibration: {src_note}")
+        src_note = f"Sector Subsample: {sector_choice}" if using_sector else f"Pooled M3 ({sources['M3']}, N=569)"
+        st.caption(f"Active EBITDA Calibration: {src_note} — Individual shock/interaction terms in pooled M3 are not statistically significant at α=0.05.")
         wf = go.Figure(
             go.Waterfall(
                 orientation="v",
@@ -251,13 +286,13 @@ def run_app() -> None:
                     f"{eff_fx:+.2f}", f"{stressed_ebitda:.1f}%",
                 ],
                 textposition="outside",
-                increasing={"marker": {"color": "#008080"}},
-                decreasing={"marker": {"color": "#B81D24"}},
-                totals={"marker": {"color": "#1B365D"}},
+                textfont=dict(color="#1E293B", size=11),
+                increasing={"marker": {"color": "#0D9488"}},
+                decreasing={"marker": {"color": "#DC2626"}},
+                totals={"marker": {"color": "#1E3A8A"}},
             )
         )
-        wf.update_layout(height=400, margin=dict(t=25, b=25, l=25, r=25), plot_bgcolor="white", yaxis_title="EBITDA Margin (%)")
-        st.plotly_chart(wf, use_container_width=True)
+        st.plotly_chart(_style_plotly_fig(wf, "EBITDA Margin (%)"), use_container_width=True)
 
     st.markdown("### Boardroom Strategy Playbook (Dynamic Prescriptions)")
     recs = [
