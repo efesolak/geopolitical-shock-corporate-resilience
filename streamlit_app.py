@@ -104,6 +104,33 @@ def run_app() -> None:
 
     st.set_page_config(page_title="GeoFin Resilience Engine v4.0 | Financial Intelligence & Risk Platform", page_icon="🛡️", layout="wide")
 
+    # Clean corporate UI styling (metric cards, compact spacing, crisp typography)
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stMetric"] {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left: 3.5px solid #1E3A8A;
+            border-radius: 8px;
+            padding: 10px 14px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        div[data-testid="stMetricLabel"] { font-size: 0.80rem !important; color: #475569 !important; }
+        div[data-testid="stMetricValue"] { font-size: 1.35rem !important; font-weight: 700 !important; color: #0F172A !important; }
+        .tier-pill {
+            display: inline-block; padding: 3px 10px; border-radius: 999px;
+            font-size: 0.78rem; font-weight: 700; letter-spacing: 0.4px; margin-right: 6px;
+        }
+        .tier-FORTRESS { background: #CCFBF1; color: #0F766E; border: 1px solid #5EEAD4; }
+        .tier-RESILIENT { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
+        .tier-MODERATE { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
+        .tier-FRAGILE { background: #FEE2E2; color: #B91C1C; border: 1px solid #FCA5A5; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
     @st.cache_data(ttl=300)
     def _cached_workspace() -> dict[str, Any]:
         return load_workspace_data()
@@ -134,10 +161,7 @@ def run_app() -> None:
         f"**M4 Two-Way FE:** N={m4_tw_meta.get('n_obs', '?')} (Firm+Q FE, R²={m4_tw_meta.get('r2_within', 0):.3f})",
         f"**M5:** N={meta.get('M5', {}).get('n_obs', '?')}",
     ]
-    if bundle.get("all_empirical"):
-        st.success(f"{t('mode_empirical', lang, max_q=max_q)} — " + " | ".join(parts))
-    else:
-        st.warning(f"{t('mode_fallback', lang)} — " + " | ".join(parts))
+    st.caption(t("ux_quickstart", lang))
 
     PRESETS = {
         "Custom Scenario" if not is_tr else "Özel Senaryo": (1.0, 1.0, 20.0, 10.0, 25.0, 250.0, -5.0, 12.0),
@@ -158,7 +182,7 @@ def run_app() -> None:
     gov_slider_max = max(10.0, round(gov_max_obs + 0.4, 1))
 
     with st.sidebar:
-        st.header(t("sb_profile_hdr", lang))
+        st.markdown(f"### 🎯 {t('sb_profile_hdr', lang)}")
         entity_sel = st.selectbox(t("sb_entity_mode", lang), entity_options)
         sel_ticker = None if entity_sel == entity_options[0] else entity_sel.split(" — ")[0]
         base_ent = get_entity_baseline(panel, sel_ticker, quality)
@@ -169,36 +193,39 @@ def run_app() -> None:
         sec_keys = ["All 16 Firms (Pooled M3)", "Defense", "Aviation", "Energy", "Industrials"]
         default_sec_idx = sec_keys.index(base_ent["sector"]) if base_ent["sector"] in sec_keys else 0
         sector_choice = st.selectbox(t("sb_sector_cal", lang), sec_keys, index=default_sec_idx, format_func=lambda k: sec_label(k, lang))
-        strict_sig_filter = st.checkbox(t("sb_sig_filter", lang), value=True, help=t("sb_sig_help", lang))
 
         st.divider()
-        st.header(t("sb_macro_hdr", lang))
-        dgprt = st.slider(t("sb_gprt", lang), 0.0, 3.5, float(p_gprt), 0.1)
-        dgpra = st.slider(t("sb_gpra", lang), 0.0, 3.5, float(p_gpra), 0.1)
-        oil_chg = st.slider(t("sb_oil", lang), -30.0, 100.0, float(p_oil), 5.0)
-        usdtry_chg = st.slider(t("sb_usdtry", lang), -15.0, 80.0, float(p_fx), 5.0)
-        freight_chg = st.slider(t("sb_freight", lang), -20.0, 120.0, float(p_frt), 5.0)
-        rate_shock_bps = st.slider(t("sb_rates", lang), 0.0, 1000.0, float(p_bps), 50.0)
-        export_demand_chg = st.slider(t("sb_demand", lang), -35.0, 20.0, float(p_dem), 1.0)
-        supply_delay_days = st.slider(t("sb_delay", lang), 0.0, 60.0, float(p_del), 1.0)
+        with st.expander(t("ux_sb_shocks_exp", lang), expanded=False):
+            dgprt = st.slider(t("sb_gprt", lang), 0.0, 3.5, float(p_gprt), 0.1)
+            dgpra = st.slider(t("sb_gpra", lang), 0.0, 3.5, float(p_gpra), 0.1)
+            oil_chg = st.slider(t("sb_oil", lang), -30.0, 100.0, float(p_oil), 5.0)
+            usdtry_chg = st.slider(t("sb_usdtry", lang), -15.0, 80.0, float(p_fx), 5.0)
+            freight_chg = st.slider(t("sb_freight", lang), -20.0, 120.0, float(p_frt), 5.0)
+            rate_shock_bps = st.slider(t("sb_rates", lang), 0.0, 1000.0, float(p_bps), 50.0)
+            export_demand_chg = st.slider(t("sb_demand", lang), -35.0, 20.0, float(p_dem), 1.0)
+            supply_delay_days = st.slider(t("sb_delay", lang), 0.0, 60.0, float(p_del), 1.0)
 
-        st.divider()
-        st.header(t("sb_bs_hdr", lang))
-        base_ebitda = st.slider(t("sb_base_ebitda", lang), -10.0, 40.0, round(float(base_ent["base_ebitda"]), 1), 0.5)
-        base_roic = st.slider(t("sb_base_roic", lang), -40.0, 50.0, round(float(base_ent["base_roic"]), 1), 0.5)
-        net_debt_ebitda = st.slider(t("sb_lev", lang), -1.0, float(MODEL_LEVERAGE_CAP), round(float(base_ent["net_debt_ebitda"]), 1), 0.1)
-        if sel_ticker and base_ent["leverage_display"] != f"{net_debt_ebitda:.2f}x":
-            st.caption(f"{'Gerçek Raporlanan Borç/FAVÖK' if is_tr else 'Actual Reported Net Debt/EBITDA'}: **`{base_ent['leverage_display']}`** | {'Model Sınırı' if is_tr else 'Model Cap'}: `{net_debt_ebitda:.1f}x`")
-        cash_ratio = st.slider(t("sb_cash", lang), 0.05, 1.50, round(float(min(1.50, max(0.05, base_ent["cash_ratio"]))), 2), 0.05)
-        export_share = st.slider(t("sb_export", lang), 0.0, 1.0, round(float(base_ent["export_share"]), 2), 0.05)
+        with st.expander(t("ux_sb_bs_exp", lang), expanded=False):
+            base_ebitda = st.slider(t("sb_base_ebitda", lang), -10.0, 40.0, round(float(base_ent["base_ebitda"]), 1), 0.5)
+            base_roic = st.slider(t("sb_base_roic", lang), -40.0, 50.0, round(float(base_ent["base_roic"]), 1), 0.5)
+            net_debt_ebitda = st.slider(t("sb_lev", lang), -1.0, float(MODEL_LEVERAGE_CAP), round(float(base_ent["net_debt_ebitda"]), 1), 0.1)
+            if sel_ticker and base_ent["leverage_display"] != f"{net_debt_ebitda:.2f}x":
+                st.caption(f"{'Gerçek Raporlanan Borç/FAVÖK' if is_tr else 'Actual Reported Net Debt/EBITDA'}: **`{base_ent['leverage_display']}`** | {'Model Sınırı' if is_tr else 'Model Cap'}: `{net_debt_ebitda:.1f}x`")
+            cash_ratio = st.slider(t("sb_cash", lang), 0.05, 1.50, round(float(min(1.50, max(0.05, base_ent["cash_ratio"]))), 2), 0.05)
+            export_share = st.slider(t("sb_export", lang), 0.0, 1.0, round(float(base_ent["export_share"]), 2), 0.05)
 
         sec_cal_def = SECTOR_OPS_CALIBRATION[sector_choice if sector_choice in SECTOR_OPS_CALIBRATION else "All"]
-        with st.expander(t("sb_l2_hdr", lang), expanded=False):
+        with st.expander(t("ux_sb_adv_exp", lang), expanded=False):
+            strict_sig_filter = st.checkbox(t("sb_sig_filter", lang), value=True, help=t("sb_sig_help", lang))
+            st.caption(t("sb_l2_hdr", lang))
             l2_float_pct = st.slider(t("sb_l2_float", lang), 0, 100, int(round(sec_cal_def["floating_debt_share"] * 100)), 5)
             l2_nwc_pct = st.slider(t("sb_l2_nwc", lang), 10, 100, int(round(sec_cal_def["nwc_cogs_factor"] * 100)), 5)
             l2_oil_s = st.slider(t("sb_l2_oil", lang), -0.50, 0.50, float(sec_cal_def["oil_to_ebitda_per_10pct"]), 0.02)
             l2_freight_s = st.slider(t("sb_l2_freight", lang), -0.60, 0.0, float(sec_cal_def["freight_to_ebitda_per_10pct"]), 0.02)
             l2_demand_s = st.slider(t("sb_l2_demand", lang), 0.20, 2.50, float(sec_cal_def["demand_to_ebitda_per_10pct"]), 0.05)
+            st.divider()
+            include_m5_gov = st.checkbox(t("sb_m5_toggle", lang), value=False)
+            gov_score = st.slider(t("sb_gov_slider", lang, max_g=gov_max_obs), 0.0, float(gov_slider_max), float(gov_med), 0.1, disabled=(not include_m5_gov))
         custom_ops = {
             "floating_debt_share": l2_float_pct / 100.0,
             "nwc_cogs_factor": l2_nwc_pct / 100.0,
@@ -206,11 +233,6 @@ def run_app() -> None:
             "freight_to_ebitda_per_10pct": l2_freight_s,
             "demand_to_ebitda_per_10pct": l2_demand_s,
         }
-
-        st.divider()
-        st.header(t("sb_exp_hdr", lang))
-        include_m5_gov = st.checkbox(t("sb_m5_toggle", lang), value=False)
-        gov_score = st.slider(t("sb_gov_slider", lang, max_g=gov_max_obs), 0.0, float(gov_slider_max), float(gov_med), 0.1, disabled=(not include_m5_gov))
         st.divider()
         st.caption(t("legal_sidebar_note", lang))
 
@@ -283,13 +305,26 @@ def run_app() -> None:
         m4_dk = m4_tw_meta.get("pvalues", {})
         m4_fc = m4_tw_meta.get("fc_pvalues", {})
         gpr_p = bundle.get("gpr_projection", {})
-        st.info(t(
-            "layer_notice_body", lang,
-            n_m4=m4_tw_meta.get("n_obs", 560), b_lev=float(m4_tw_p.get("gpr_x_lev", -0.874)),
-            w_gprt=float(gpr_p.get("w_gprt", 0.6249)), w_gpra=float(gpr_p.get("w_gpra", 0.4616)), r2=float(gpr_p.get("r2", 0.9956)),
-            p_lev_dk=_fmt_p(m4_dk, "gpr_x_lev"), p_lev_fc=_fmt_p(m4_fc, "gpr_x_lev"), p_lev_wcb=_fmt_p(m4_tw_meta.get("wcb_pvalues", {}), "gpr_x_lev"), p_cash_dk=_fmt_p(m4_dk, "gpr_x_cash"),
-            nwc_pct=sim["nwc_cogs_factor"] * 100.0, flt_pct=sim["floating_debt_share"] * 100.0,
-        ))
+        st.markdown(
+            f'<span class="tier-pill tier-{sim["baseline_tier"]}">'
+            f'{"Baz" if is_tr else "Baseline"}: {tier_label(sim["baseline_tier"], lang)} ({sim["baseline_score"]:.1f})</span>'
+            f' → '
+            f'<span class="tier-pill tier-{sim["verdict_code"]}">'
+            f'{"Şok Sonrası" if is_tr else "Post-Shock"}: {tier_label(sim["verdict_code"], lang)} ({sim["resilience_score"]:.1f})</span>',
+            unsafe_allow_html=True,
+        )
+        with st.expander(t("ux_model_status_exp", lang), expanded=False):
+            if bundle.get("all_empirical"):
+                st.success(f"{t('mode_empirical', lang, max_q=max_q)} — " + " | ".join(parts))
+            else:
+                st.warning(f"{t('mode_fallback', lang)} — " + " | ".join(parts))
+            st.info(t(
+                "layer_notice_body", lang,
+                n_m4=m4_tw_meta.get("n_obs", 560), b_lev=float(m4_tw_p.get("gpr_x_lev", -0.874)),
+                w_gprt=float(gpr_p.get("w_gprt", 0.6249)), w_gpra=float(gpr_p.get("w_gpra", 0.4616)), r2=float(gpr_p.get("r2", 0.9956)),
+                p_lev_dk=_fmt_p(m4_dk, "gpr_x_lev"), p_lev_fc=_fmt_p(m4_fc, "gpr_x_lev"), p_lev_wcb=_fmt_p(m4_tw_meta.get("wcb_pvalues", {}), "gpr_x_lev"), p_cash_dk=_fmt_p(m4_dk, "gpr_x_cash"),
+                nwc_pct=sim["nwc_cogs_factor"] * 100.0, flt_pct=sim["floating_debt_share"] * 100.0,
+            ))
 
         st.markdown(f"### {t('sec_3case', lang)}")
         st.dataframe(_localize_3case_df(three_case_df, is_tr), use_container_width=True, hide_index=True)

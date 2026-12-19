@@ -21,12 +21,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "tr": "Kısmi / Demo Yedek Modu Aktif — Tam ampirik tahminler için `python run_all.py --recompute` çalıştırın",
     },
 
-    "tab_stress": {"en": "🎯 Stress Test & Scenario Builder", "tr": "🎯 Stres Testi & Senaryo Oluşturucu"},
-    "tab_company": {"en": "🏢 Company Scorecard & Risk Profile", "tr": "🏢 Şirket Karnesi & Risk Profili"},
-    "tab_crises": {"en": "⚡ Historical Crisis Comparison", "tr": "⚡ Tarihsel Kriz Karşılaştırması"},
-    "tab_map": {"en": "🗺️ Supply Chain & Chokepoint Map", "tr": "🗺️ Tedarik Zinciri & Darboğaz Haritası"},
-    "tab_turkey": {"en": "🇹🇷 Turkey Risk Dashboard", "tr": "🇹🇷 Türkiye Risk Paneli"},
-    "tab_reports": {"en": "📄 Executive Summary & Export", "tr": "📄 Yönetici Özeti & Dışa Aktarma"},
+    "tab_stress": {"en": "🎯 Stress Test", "tr": "🎯 Stres Testi"},
+    "tab_company": {"en": "🏢 Company Scorecard", "tr": "🏢 Şirket Karnesi"},
+    "tab_crises": {"en": "⚡ Historical Crises", "tr": "⚡ Tarihsel Krizler"},
+    "tab_map": {"en": "🗺️ Chokepoint Map", "tr": "🗺️ Darboğaz Haritası"},
+    "tab_turkey": {"en": "🇹🇷 Turkey Risk", "tr": "🇹🇷 Türkiye Riski"},
+    "tab_reports": {"en": "📄 Reports & Export", "tr": "📄 Rapor & Dışa Aktar"},
     "tab_ask": {"en": "💬 Ask GeoFin", "tr": "💬 GeoFin'e Sor"},
 
     "sec_all": {"en": "All 16 Firms (Pooled M3)", "tr": "Tüm 16 Şirket (Havuzlanmış M3)"},
@@ -196,6 +196,28 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "tr": "ör. İki Yönlü FE ve LOFO sağlamlık testi ne diyor? / Hangi BIST şirketleri TMS 29'dan muaf?",
     },
     "ask_btn": {"en": "Run Data Query", "tr": "Veri Sorgusunu Çalıştır"},
+    # v4.0 UX Simplification Helpers
+    "ux_quickstart": {
+        "en": "💡 **Quick Start:** Pick a company and a crisis preset from the left sidebar to see instant ROIC, EBITDA & liquidity stress. Open the expandable panels on the left for custom shocks.",
+        "tr": "💡 **Hızlı Başlangıç:** Sol menüden bir şirket ve kriz şablonu seçerek ROIC, FAVÖK ve nakit etkisini anında görün. Özel şok ve bilanço ayarları için soldaki açılır kutuları kullanabilirsiniz.",
+    },
+    "ux_model_status_exp": {
+        "en": "ℹ️ Empirical Model Status & 3-Layer Architecture Details",
+        "tr": "ℹ️ Ampirik Model Durumu & 3 Katmanlı Mimari Detayları",
+    },
+    "ux_sb_shocks_exp": {
+        "en": "🎛️ Customize Macro & Geopolitical Shocks (8)",
+        "tr": "🎛️ Makro & Jeopolitik Şokları Özelleştir (8)",
+    },
+    "ux_sb_bs_exp": {
+        "en": "📊 Customize Balance Sheet Baseline (5)",
+        "tr": "📊 Bilanço Başlangıç Değerlerini Özelleştir (5)",
+    },
+    "ux_sb_adv_exp": {
+        "en": "⚙️ Advanced Model & Layer 3 Controls",
+        "tr": "⚙️ Gelişmiş Model & Katman 3 Ayarları",
+    },
+
     # Legal, Regulatory (SPK / SEC) & Methodological Disclaimers
     "legal_sidebar_note": {
         "en": "⚖️ **Research & Decision-Support Only:** Not investment advice, price/earnings forecasting, or causal proof. Provided *AS IS* for educational & corporate risk analysis.",
