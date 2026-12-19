@@ -1,96 +1,55 @@
-# 🛡️ GeoFin Resilience Engine (v2.2)
-### Geopolitical Shocks, Corporate Balance Sheet Resilience & C-Suite Strategy (2016–2026)
+# 🛡️ GeoFin Resilience Engine v3.0
+**Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform (2016Q1–2026Q3)**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-1B365D?style=flat-square)
-![Econometrics](https://img.shields.io/badge/Method-Event%20Study%20%2B%20Panel%20FE-008080?style=flat-square)
-![Universe](https://img.shields.io/badge/Universe-16%20Firms%20(BIST%20vs%20US)-B81D24?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-8%20Unit%20Tests%20Passing-16A34A?style=flat-square)
+[![Live Streamlit Platform](https://img.shields.io/badge/Live_Platform-Streamlit-FF4B4B?logo=streamlit)](https://geofin-resilience.streamlit.app)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/Unit_Tests-20%2F20_Passing-0D9488)](#testing--reproducibility)
 
-> **Core Research Question:** *When war threats escalate, energy chokepoints close, or sweeping trade tariffs strike, how fast do equity markets price the shock—and which balance-sheet and organizational structures allow a company to defend its EBITDA margin and ROIC?*
+GeoFin Resilience Engine connects **10 years of verified corporate financial statements** (16 BIST & US peers across 4 strategic sectors) with **Caldara–Iacoviello Geopolitical Risk indices (`GPRT`, `GPRA`, `GPRC_TUR`)**, **6 verified geopolitical shocks (2018–2026)**, **Panel Fixed Effects Econometrics**, and a **bilingual (English / Turkish) interactive decision-support platform**.
 
----
-
-## Executive Overview
-
-**GeoFin Resilience Engine** bridges **Geopolitical Econometrics**, **10-Year Corporate Financial Statement Analysis (BIST IFRS/TMS 29 & US GAAP SEC XBRL)**, and an **Interactive Boardroom Stress-Test Simulator** (`https://geofin-resilience.streamlit.app`).
-
-### Technical & Methodological Highlights (v2.2)
-1. **Threats (`GPRT`) vs. Actual Conflicts (`GPRA`) Decomposition:** Uses Caldara & Iacoviello's (2022, updated 2026) Geopolitical Risk Index—including the Turkey country series (`GPRC_TUR`)—to isolate *uncertainty buildup* from *armed conflict / chokepoint shocks*.
-2. **Paired BIST vs. US Competitor Universe:** Benchmarks 8 flagship Borsa İstanbul firms directly against 8 US SEC peers across **Defense**, **Civil Aviation**, **Energy & Refining**, and **Export Industrials**.
-3. **Six Verified Shocks (2018–2026):** *2018 TR-US Sanctions*, *2022 Russia-Ukraine War*, *2023 Middle East Conflict*, *2024 Red Sea Strikes*, *April 2025 US Reciprocal Tariffs (EO 14257)*, and *March 2026 Iran War & Strait of Hormuz Crisis*.
-4. **Accounting Rigor & Transparent Modeling Conventions:**
-   - **Strict 4-Quarter TTM (`min_periods=4`):** Trailing-twelve-month EBIT, EBITDA, and Revenue require four full quarters, eliminating early-sample distortion.
-   - **Standardized Marginal Tax Rate (25%):** NOPAT for ROIC uses a uniform 25% corporate tax convention across BIST and US peers to neutralize quarterly deferred-tax and TMS 29 effective-tax-rate spikes (documented explicitly as a cross-country comparability assumption).
-   - **US & BIST Financial Extraction:** Official SEC EDGAR Company Facts JSON API (`Q4 = FY − (Q1 + Q2 + Q3)`) and `isyatirimhisse` IAS-21 USD financials with explicit **TMS 29** hyperinflation regime control (`>= 2023Q4`) and automated firm-level data quality audit (`outputs/data_quality_audit.csv`).
-5. **Econometric Transparency & Multiple-Testing Controls:**
-   - **Driscoll–Kraay (Bartlett Kernel) + Firm-Clustered SE Robustness:** Every panel model explicitly records `estimator_used`, `cov_type`, `fallback_triggered`, and side-by-side Firm-Clustered SEs in `outputs/model_coefficients.json` and `outputs/regression_results.md`.
-   - **Event Study Multiple-Testing Corrections:** MacKinlay (1997) holiday-aligned event study reports pre-shock anticipation (`CAR[-5,-1]`), short/medium windows (`CAR[-1,+5]`, `CAR[0,+20]`), and **Benjamini–Hochberg FDR (`qval_bh`)** plus **Bonferroni (`pval_bonf`)** adjusted p-values.
-   - **Lexicon-Based 10-K Risk Analysis (US Subsample):** Zero-imputation `M5_US_Governance_NLP` runs strictly on observed US Form 10-K Item 1A Risk Factors disclosures.
-6. **Transparent C-Suite Stress-Test Simulator (Streamlit):** Independently verifies required keys for each model (`M3`, `M4`, `M5`, and sector calibrations) and displays explicit **Empirical vs. Fallback** provenance badges. Designed as a scenario-analysis tool, not a point forecasting engine.
+> **Methodological Positioning:** GeoFin is an empirical risk-analytics and scenario-sensitivity platform—not an automated price-forecasting engine or investment recommendation tool. Econometric estimates (Layer 1) are strictly separated from deterministic accounting identities (Layer 2) and qualitative domain context.
 
 ---
 
-## Quickstart (Zero Paid API Keys Required)
+## Core Platform Capabilities (v3.0)
 
-### Option A — Windows One-Click Launcher
-Double-click `run_windows.bat` (creates `.venv`, installs dependencies, runs all 8 unit tests, pulls live 2016–2026 data, generates 300-DPI charts, and opens the Streamlit simulator).
+1. **🇬🇧 / 🇹🇷 Full Bilingual Interface:** Real-time English / Turkish switching across dashboards, charts, strategy playbooks, exported PDF/Excel reports, and Ask GeoFin.
+2. **🎯 Two-Layer Stress Test & Scenario Builder:**
+   - **Layer 1 (Empirical Econometrics):** Firm Fixed Effects Driscoll–Kraay estimates for Model 4 (`ROIC`, `N=590`) and Model 3 (`EBITDA Margin`, `N=591`) using the exact OLS projection `ΔGPR_z = 0.6249·ΔGPRT + 0.4616·ΔGPRA` (`R²=0.9956`). Model 5 (US 10-K Governance NLP) is kept OFF by default as an opt-in experimental sensitivity (`p=0.729`).
+   - **Layer 2 (Accounting & Working-Capital Identities):** Models supply-chain delays (`ΔWC = Revenue/360 × Days`), floating-debt interest shocks (`+bps`), freight, FX, and export demand across **Base / Adverse / Severe** scenarios and 2D sensitivity heatmaps.
+3. **🏢 Company Risk Profiles (16 Peers):** 10-year strict 4Q TTM financial trends, sector peer rankings, 6-crisis CAR history, qualitative exposure notes with explicit **source, date, and confidence badges**, and automated data-quality audit flags.
+4. **⚡ Historical Crisis Comparison:** Holiday-aligned MacKinlay (1997) Event Study across 6 shocks (2018 TR–US, 2022 Ukraine, 2023 Middle East, 2024 Red Sea, 2025 US Tariffs EO 14257, 2026 Iran War & Strait of Hormuz) with **Benjamini–Hochberg FDR** and **Bonferroni** corrections.
+5. **🗺️ Supply Chain & Global Chokepoint Map:** Interactive world map covering Strait of Hormuz, Bab el-Mandeb/Red Sea, Suez Canal, Black Sea, Taiwan Strait, and US Tariff Corridor linked directly to exposed GeoFin companies' real financials & event CARs.
+6. **🇹🇷 Turkey Risk Dashboard:** Observed `GPRC_TUR`, `USD/TRY`, `Brent USD`, BIST vs. US peer gap, Model 2 regional risk impact (`GPRC_TUR × BIST = -1.851**`, `p=0.012`), and pre/post **TMS 29** inflation accounting regime diagnostics.
+7. **📄 One-Click Executive PDF & Excel Export:** Generates a board-ready bilingual **Executive Risk Assessment PDF** (ReportLab + DejaVu UTF-8) and a styled 5-sheet **Excel Workbook (`.xlsx`)**.
+8. **💬 Ask GeoFin (Zero-Hallucination Assistant):** Deterministic, data-grounded EN/TR query engine citing exact project datasets and explicitly refusing unavailable metrics.
 
-### Option B — Command Line
+---
+
+## Key Empirical Highlights (v2.2 / v3.0 Live Panel, 2016Q1–2026Q3)
+
+- **Panel Scope:** 16 firms (8 BIST via İş Yatırım IAS-21 USD + 8 US via SEC EDGAR Company Facts XBRL with 52/53-week fiscal calendar alignment); **14/16 firms** achieve full 43-quarter high coverage (`NUE` recovered 43/43; `XOM` ends 2026Q1 and `F` 25.6% XBRL debt tag are explicitly flagged).
+- **Model 4 (`ROIC`, `N=590`, Within `R²=0.127`):** `GPR × Net Debt/EBITDA = -0.698**` is significant at 5% under both **Driscoll–Kraay (`p=0.031`)** and **Firm-Clustered SE (`p=0.028`)** across all 3 subsamples (Full 16 firms, Excl. Ford 15 firms, High-Coverage 14 firms). `GPR × Cash Ratio = +5.947*` (`p=0.053` DK / `p=0.120` Clustered) is covariance-sensitive.
+- **Model 2 (`EBITDA`, `N=678`):** `GPRC_TUR × BIST = -1.851**` (`p=0.012`), `VIX = -1.865***`, `TMS 29 = -7.655***`.
+- **Event Study (`[-1, +5]` CAR):** US Aviation `-8.48%` (Bonferroni `p=0.017**`), US Defense `+4.35%` (BH FDR `q=0.035**`).
+
+---
+
+## Testing & Reproducibility
+
 ```bash
-# 1. Setup environment
-python -m venv .venv
-.venv\Scripts\activate      # Mac/Linux: source .venv/bin/activate
+# Install dependencies
 pip install -r requirements.txt
 
-# 2. (Optional) Set your own SEC Fair Access User-Agent email
-set SEC_USER_AGENT="EfeSolak Research your.email@domain.com"
-
-# 3. Verify all 8 disk-isolated unit & integration tests
+# Run all 20 disk-isolated unit & integration tests
 python -m unittest discover -s tests -v
 
-# 4a. Fast offline recompute on included 2016–2026 live data (~5 seconds)
-python run_all.py --recompute
-
-# 4b. Or fetch fresh live 2016–2026 data from SEC EDGAR, Is Yatirim, FRED & Yahoo Finance
-python run_all.py --live
-
-# 5. Launch Interactive C-Suite Geopolitical Stress Test Simulator
+# Launch the bilingual v3.0 platform locally
 streamlit run app/streamlit_app.py
 ```
 
 ---
 
-## Repository Structure
-
-```text
-geopolitical-shock-corporate-resilience/
-├── config.py                        # 16 firms, 6 verified shocks (2018–2026), conventions, palette
-├── run_all.py                       # Master CLI orchestrator (--live / --recompute / --demo)
-├── repair_fast_v21.py               # Fast cached live-data refresh script
-├── run_windows.bat                  # One-click Windows setup, test & live launcher
-├── src/
-│   ├── io_utils.py                  # Resilient CSV + optional Parquet I/O
-│   ├── fetch_macro_gpr.py           # Caldara-Iacoviello GPR + FRED direct CSV + USD/TRY
-│   ├── fetch_financials.py          # yfinance + isyatirimhisse (USD) + SEC Company Facts JSON + 10-K text scan
-│   ├── financial_metrics.py         # Strict 4Q TTM EBITDA/ROIC, CCC, Leverage, Altman Z'', Data Quality Audit
-│   ├── event_study.py               # Holiday-aligned MacKinlay (1997) Event Study + BH FDR & Bonferroni
-│   ├── panel_econometrics.py        # Driscoll-Kraay FE (M1–M5 + Sector Models + Firm-Clustered Robustness)
-│   ├── visualizations.py            # 5 Economist/McKinsey style 300-DPI charts (Model 4 ROIC synchronized)
-│   └── demo_data_generator.py       # Offline unit-test synthetic data generator
-├── tests/
-│   └── test_pipeline.py             # 8 disk-isolated unit & integration tests
-├── app/
-│   └── streamlit_app.py             # Interactive C-Suite Stress Test Simulator (Per-Model Provenance)
-├── docs/
-│   ├── CSUITE_STRATEGY_FRAMEWORK.md # Boardroom strategy, pricing, GTM & corporate identity playbook
-│   └── LINKEDIN_CAROUSEL_PLAYBOOK.md# 8-slide LinkedIn PDF Carousel & Turkish post script
-├── notebooks/
-│   └── 01_interactive_walkthrough.ipynb
-├── outputs/                         # Regression tables, CAR & BH/Bonferroni CSVs, quality audit, JSON coefficients
-└── visuals/                         # 5 synchronized 300-DPI charts
-```
-
----
-
-## Author & Disclaimer
-Built by **Efe Solak** (Business Administration & Management Information Systems). All data sources are 100% public and reproducible (Caldara-Iacoviello GPR, Federal Reserve FRED, SEC EDGAR Company Facts XBRL, İş Yatırım, Yahoo Finance). For academic and corporate strategy scenario-analysis purposes only; not investment advice.
+## Author
+**Efe Solak** — Corporate Finance, Strategy & Financial Data Analytics  
+Live App: https://geofin-resilience.streamlit.app
