@@ -1,18 +1,5 @@
 """
-GeoFin Resilience Engine v3.1 Final — Institutional Quantitative & Corporate Intelligence Engine
-Core Architectural Guarantees:
-  1. 4-Tier Classification: FORTRESS / RESILIENT / MODERATE / FRAGILE (sector-aware multi-pillar scoring).
-  2. Strict Separation of `Baseline Financial Health` (current solvency/profitability/liquidity) from
-     `Scenario Impact` (incremental geopolitical/macro shock impact and regime shift).
-  3. Negative EBITDA & High-Leverage Integrity:
-       - If 4Q TTM EBITDA <= 0: reported Net Debt/EBITDA is `N/M (Not Meaningful)`, actual Net Debt ($M)
-         and TTM EBITDA ($M) are displayed explicitly, and a High Financial Distress Warning is triggered.
-       - If raw Net Debt/EBITDA > 5.0x (e.g., OTKAR): true raw ratio is displayed un-hidden; the linear
-         econometric model interaction cap (5.0x) is tracked and disclosed separately.
-  4. New Decision-Support Builders:
-       - `build_company_scorecard()`
-       - `build_data_reliability_indicator()`
-       - `generate_executive_summary()`
+GeoFin Resilience Engine v3.2 Final — Institutional Quantitative & Corporate Intelligence Engine
 """
 
 from __future__ import annotations
@@ -23,9 +10,11 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 import config
 from app.domain_data import COMPANY_PROFILES
+from src.financial_metrics import BIST_FUNCTIONAL_CURRENCY, TRY_FUNCTIONAL_BIST_TICKERS
 from src.io_utils import load_df
 
 COEF_PATH = config.OUTPUTS_DIR / "model_coefficients.json"
@@ -37,26 +26,26 @@ EVENT_SEC_CSV = config.OUTPUTS_DIR / "event_study_sector_summary.csv"
 EVENT_BY_EV_CSV = config.OUTPUTS_DIR / "event_study_by_event_summary.csv"
 
 DEFAULT_M3 = {"gprt_z": -0.85, "gpra_z": -1.45, "gpr_x_lev": -0.58, "gpr_x_cash": 1.85, "gpr_x_export": 0.95, "brent_chg_10": -0.32}
-DEFAULT_M4 = {"gprt_z": -0.60, "gpra_z": -1.10, "gpr_x_lev": -0.45, "gpr_x_cash": 1.40, "brent_chg_10": -0.25}
+DEFAULT_M4 = {"gprt_z": -0.60, "gpra_z": -1.10, "gpr_x_lev": -0.85, "gpr_x_cash": 0.0, "brent_chg_10": -0.25}
 DEFAULT_M5 = {"gpr_x_gov": 0.14}
 DEFAULT_GPR_PROJ = {"w_gprt": 0.6249, "w_gpra": 0.4616, "r2": 0.9956, "n_quarters": 43}
 DEFAULT_GOV_STATS = {"min": 0.0, "p25": 0.0, "median": 1.30, "mean": 2.13, "p75": 3.50, "p90": 6.48, "max": 9.59, "n_obs": 299}
 
 REQ_M3_KEYS = ("gprt_z", "gpra_z", "gpr_x_lev", "gpr_x_cash", "gpr_x_export", "brent_chg_10")
-REQ_M4_KEYS = ("gprt_z", "gpra_z", "gpr_x_lev", "gpr_x_cash", "brent_chg_10")
+REQ_M4_KEYS = ("gpr_x_lev", "gpr_x_cash")
 REQ_M5_KEYS = ("gpr_x_gov",)
 
 MODEL_LEVERAGE_CAP = 5.0
+SIG_ALPHA = 0.10
 
 SECTOR_OPS_CALIBRATION: dict[str, dict[str, float]] = {
-    "All":         {"freight_to_ebitda_per_10pct": -0.18, "demand_to_ebitda_per_10pct": 1.25, "floating_debt_share": 0.40},
-    "Defense":     {"freight_to_ebitda_per_10pct": -0.08, "demand_to_ebitda_per_10pct": 0.90, "floating_debt_share": 0.30},
-    "Aviation":    {"freight_to_ebitda_per_10pct": -0.10, "demand_to_ebitda_per_10pct": 1.80, "floating_debt_share": 0.45},
-    "Energy":      {"freight_to_ebitda_per_10pct": -0.22, "demand_to_ebitda_per_10pct": 1.15, "floating_debt_share": 0.35},
-    "Industrials": {"freight_to_ebitda_per_10pct": -0.30, "demand_to_ebitda_per_10pct": 1.50, "floating_debt_share": 0.45},
+    "All":         {"freight_to_ebitda_per_10pct": -0.18, "demand_to_ebitda_per_10pct": 1.25, "floating_debt_share": 0.40, "nwc_cogs_factor": 0.50},
+    "Defense":     {"freight_to_ebitda_per_10pct": -0.08, "demand_to_ebitda_per_10pct": 0.90, "floating_debt_share": 0.30, "nwc_cogs_factor": 0.50},
+    "Aviation":    {"freight_to_ebitda_per_10pct": -0.10, "demand_to_ebitda_per_10pct": 1.80, "floating_debt_share": 0.45, "nwc_cogs_factor": 0.50},
+    "Energy":      {"freight_to_ebitda_per_10pct": -0.22, "demand_to_ebitda_per_10pct": 1.15, "floating_debt_share": 0.35, "nwc_cogs_factor": 0.50},
+    "Industrials": {"freight_to_ebitda_per_10pct": -0.30, "demand_to_ebitda_per_10pct": 1.50, "floating_debt_share": 0.45, "nwc_cogs_factor": 0.50},
 }
 
-# Sector-aware financial health norms reflecting structural operating dynamics (e.g., Aviation lower Current Ratio)
 SECTOR_HEALTH_NORMS: dict[str, dict[str, float]] = {
     "Aviation":    {"ebitda": 15.0, "cash": 0.25, "curr": 0.80, "lev": 1.50},
     "Defense":     {"ebitda": 17.0, "cash": 0.18, "curr": 1.25, "lev": 1.50},
@@ -89,6 +78,7 @@ def _extract_verified_model(
         "r2_within": block.get("r2_within"),
         "pvalues": block.get("pvalues", {}),
         "fc_pvalues": fc.get("pvalues", {}) if isinstance(fc, dict) else {},
+        "df_cluster": fc.get("df_cluster") if isinstance(fc, dict) else None,
         "fallback_triggered": block.get("fallback_triggered", False),
     }
     return {k: float(v) for k, v in params.items()}, "Empirical", meta
@@ -99,11 +89,15 @@ def load_model_bundle(coef_path: Path = COEF_PATH) -> dict[str, Any]:
         "m2": {},
         "m3": dict(DEFAULT_M3),
         "m4": dict(DEFAULT_M4),
+        "m4_twoway": {},
         "m5": dict(DEFAULT_M5),
         "sector_models": {},
+        "sector_diagnostics": {},
         "gpr_projection": dict(DEFAULT_GPR_PROJ),
         "gov_score_stats": dict(DEFAULT_GOV_STATS),
         "robustness_subsamples": {},
+        "zero_overlap_checks": {},
+        "lofo_sensitivity": {},
         "max_completed_quarter": getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3"),
         "sources": {"M3": "Fallback", "M4": "Fallback", "M5": "Fallback"},
         "meta": {},
@@ -124,6 +118,7 @@ def load_model_bundle(coef_path: Path = COEF_PATH) -> dict[str, Any]:
 
     m3, src3, meta3 = _extract_verified_model(raw, "M3_BalanceSheet_Shield", REQ_M3_KEYS, DEFAULT_M3)
     m4, src4, meta4 = _extract_verified_model(raw, "M4_ROIC_Shield", REQ_M4_KEYS, DEFAULT_M4)
+    m4_tw, src4_tw, meta4_tw = _extract_verified_model(raw, "M4_ROIC_TwoWay_FE", REQ_M4_KEYS, m4)
     m5, src5, meta5 = _extract_verified_model(raw, "M5_US_Governance_NLP", REQ_M5_KEYS, DEFAULT_M5)
 
     sec_raw = raw.get("sector_elasticities", {})
@@ -139,16 +134,23 @@ def load_model_bundle(coef_path: Path = COEF_PATH) -> dict[str, Any]:
         bundle["gov_score_stats"] = {k: float(v) for k, v in raw["gov_score_stats"].items()}
     if isinstance(raw.get("robustness_subsamples"), dict):
         bundle["robustness_subsamples"] = raw["robustness_subsamples"]
+    if isinstance(raw.get("zero_overlap_checks"), dict):
+        bundle["zero_overlap_checks"] = raw["zero_overlap_checks"]
+    if isinstance(raw.get("lofo_sensitivity"), dict):
+        bundle["lofo_sensitivity"] = raw["lofo_sensitivity"]
+    if isinstance(raw.get("sector_diagnostics"), dict):
+        bundle["sector_diagnostics"] = raw["sector_diagnostics"]
     if raw.get("max_completed_quarter"):
         bundle["max_completed_quarter"] = str(raw["max_completed_quarter"])
 
     bundle["m2"] = raw.get("M2_Threats_vs_Acts", {})
     bundle["m3"] = m3
     bundle["m4"] = m4
+    bundle["m4_twoway"] = m4_tw if src4_tw == "Empirical" else m4
     bundle["m5"] = m5
     bundle["sector_models"] = verified_sectors
-    bundle["sources"] = {"M3": src3, "M4": src4, "M5": src5}
-    bundle["meta"] = {"M3": meta3, "M4": meta4, "M5": meta5}
+    bundle["sources"] = {"M3": src3, "M4": src4, "M4_TW": src4_tw, "M5": src5}
+    bundle["meta"] = {"M3": meta3, "M4": meta4, "M4_TW": meta4_tw if src4_tw == "Empirical" else meta4, "M5": meta5}
     bundle["all_empirical"] = (src3 == "Empirical" and src4 == "Empirical" and src5 == "Empirical")
     bundle["raw_json"] = raw
     return bundle
@@ -165,10 +167,32 @@ def load_workspace_data() -> dict[str, Any]:
     return data
 
 
+def compute_event_portfolio_robustness(ev_firm: pd.DataFrame) -> pd.DataFrame:
+    if ev_firm is None or ev_firm.empty:
+        return pd.DataFrame()
+    port = ev_firm.groupby(["event_id", "sector", "market"], as_index=False)[["car_m5_m1", "car_m1_p5", "car_0_p20"]].mean()
+    rows = []
+    for (sec, mkt), grp in port.groupby(["sector", "market"]):
+        row: dict[str, Any] = {"sector": sec, "market": mkt, "n_events": int(len(grp))}
+        for col, tag in (("car_m5_m1", "m5_m1"), ("car_m1_p5", "m1_p5"), ("car_0_p20", "0_p20")):
+            vals = grp[col].dropna()
+            if len(vals) >= 2:
+                t_s, p_v = stats.ttest_1samp(vals, 0.0)
+                row[f"port_car_{tag}"] = round(float(vals.mean()), 2)
+                row[f"port_t_{tag}"] = round(float(t_s), 2)
+                row[f"port_p_{tag}"] = round(float(p_v), 4)
+            else:
+                row[f"port_car_{tag}"] = np.nan
+                row[f"port_t_{tag}"] = np.nan
+                row[f"port_p_{tag}"] = np.nan
+        rows.append(row)
+    return pd.DataFrame(rows).sort_values(["market", "sector"]).reset_index(drop=True)
+
+
 def evaluate_baseline_health(
     *,
     ebitda_margin: float,
-    roic: float,
+    roic: float | None,
     net_debt_to_ebitda: float | None,
     cash_ratio: float,
     current_ratio: float = 1.25,
@@ -176,25 +200,18 @@ def evaluate_baseline_health(
     sector: str = "All",
     is_neg_ebitda_distress: bool = False,
 ) -> dict[str, Any]:
-    """
-    Evaluate a company's standalone Baseline Financial Health (0–100) across 5 sector-aware pillars:
-      1. Solvency / Leverage (25 pts)
-      2. Sector-Relative Liquidity & Working Capital (20 pts: Cash + Current Ratio)
-      3. Profitability & Capital Efficiency (25 pts: ROIC + EBITDA Margin)
-      4. Altman Z''-Score Distress Distance (20 pts)
-      5. Absolute Cash Reserve Cushion (10 pts)
-    Returns 4-tier classification: FORTRESS / RESILIENT / MODERATE / FRAGILE.
-    """
     sec = sector if sector in SECTOR_HEALTH_NORMS else "All"
     norm = SECTOR_HEALTH_NORMS[sec]
 
     lev_valid = (net_debt_to_ebitda is not None) and np.isfinite(net_debt_to_ebitda)
     lev = float(net_debt_to_ebitda) if lev_valid else np.nan
+    roic_valid = (roic is not None) and np.isfinite(roic)
+    roic_v = float(roic) if roic_valid else 8.0
 
     if is_neg_ebitda_distress:
         p_lev = 0.0
     elif not lev_valid:
-        p_lev = 10.0  # Sparse/missing debt tag gets conservative neutral-low score
+        p_lev = 10.0
     elif lev <= 0.0:
         p_lev = 25.0
     else:
@@ -204,7 +221,7 @@ def evaluate_baseline_health(
     p_curr_rel = float(np.clip((current_ratio / max(0.60, norm["curr"])) * 8.0, 0.0, 10.0))
     p_liq = p_cash_rel + p_curr_rel
 
-    p_roic = float(np.clip((roic / 15.0) * 15.0, 0.0, 15.0))
+    p_roic = float(np.clip((roic_v / 15.0) * 15.0, 0.0, 15.0)) if roic_valid else 7.5
     p_eb = float(np.clip((ebitda_margin / max(8.0, norm["ebitda"])) * 8.0, 0.0, 10.0))
     p_prof = p_roic + p_eb
 
@@ -213,11 +230,11 @@ def evaluate_baseline_health(
 
     score = round(p_lev + p_liq + p_prof + p_z + p_abs_cash, 1)
 
-    if is_neg_ebitda_distress or (lev_valid and lev >= 5.0) or roic < 0.0 or altman_z_em < 3.0:
+    if is_neg_ebitda_distress or (lev_valid and lev >= 5.0) or (roic_valid and roic_v < 0.0) or altman_z_em < 3.0:
         tier = "FRAGILE"
-    elif score >= 82.0 and (not lev_valid or lev <= 1.2) and cash_ratio >= 0.40 and roic >= 10.0:
+    elif score >= 82.0 and lev_valid and lev <= 1.2 and cash_ratio >= 0.40 and roic_valid and roic_v >= 10.0:
         tier = "FORTRESS"
-    elif score >= 64.0 and (not lev_valid or lev <= 2.5) and roic >= 4.0:
+    elif score >= 64.0 and (not lev_valid or lev <= 2.5) and (not roic_valid or roic_v >= 4.0):
         tier = "RESILIENT"
     elif score >= 46.0:
         tier = "MODERATE"
@@ -238,19 +255,18 @@ def evaluate_baseline_health(
 
 
 def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.DataFrame | None = None) -> dict[str, Any]:
-    """
-    Return latest completed financial baseline for a selected company or a standard corporate profile.
-    Strictly preserves un-hidden `raw_net_debt_ebitda` and `leverage_display` (`N/M` when EBITDA TTM <= 0,
-    actual raw value when > 5.0x), keeping `model_leverage_input` strictly separate for panel stability.
-    """
     default_base = {
         "ticker": "CUSTOM",
         "name": "Custom Corporate Profile",
         "market": "Global",
         "sector": "All",
+        "functional_ccy": "USD",
+        "tms29_subject": False,
         "latest_quarter": "2026Q3",
         "base_ebitda": 16.0,
         "base_roic": 12.5,
+        "raw_roic": 12.5,
+        "roic_display": "12.50%",
         "net_debt_ebitda": 1.8,
         "raw_net_debt_ebitda": 1.8,
         "leverage_display": "1.80x",
@@ -270,16 +286,15 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
         "baseline_warning": None,
     }
     if not ticker or ticker == "CUSTOM" or panel.empty:
-        bh = evaluate_baseline_health(
+        default_base["baseline_health"] = evaluate_baseline_health(
             ebitda_margin=default_base["base_ebitda"],
-            roic=default_base["base_roic"],
+            roic=default_base["raw_roic"],
             net_debt_to_ebitda=default_base["raw_net_debt_ebitda"],
             cash_ratio=default_base["cash_ratio"],
             current_ratio=default_base["current_ratio"],
             altman_z_em=default_base["altman_z_em"],
             sector=default_base["sector"],
         )
-        default_base["baseline_health"] = bh
         return default_base
 
     sub = panel[panel["ticker"] == ticker].sort_values("quarter")
@@ -308,7 +323,6 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
     if quality is not None and not quality.empty and (quality["ticker"] == ticker).any():
         debt_cov_pct = float(quality[quality["ticker"] == ticker].iloc[0].get("debt_coverage_pct", 100.0))
 
-    # True un-winsorized ratio calculation
     is_neg_ebitda = raw_ebitda_ttm_m <= 0.0
     is_neg_ebitda_distress = is_neg_ebitda and (pd.notna(net_debt_m) and net_debt_m > 0.0)
     is_leverage_capped = False
@@ -322,11 +336,11 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
             baseline_warning = "negative_ebitda_distress"
             is_leverage_capped = True
         else:
-            model_lev = -0.5  # Net cash despite temporary negative EBITDA
+            model_lev = -0.5
     elif pd.isna(net_debt_m):
         raw_lev = np.nan
         leverage_display = "N/A"
-        model_lev = 2.2  # Conservative modeling assumption when debt tag is absent
+        model_lev = 2.2
         baseline_warning = "missing_debt"
     else:
         raw_lev = float(net_debt_m / raw_ebitda_ttm_m)
@@ -339,7 +353,11 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
             model_lev = float(np.clip(raw_lev, -1.0, MODEL_LEVERAGE_CAP))
 
     base_ebitda = float(_pick("ebitda_margin", 16.0))
-    base_roic = float(_pick("roic", 12.5))
+    has_latest_roic = ("roic" in last) and pd.notna(last["roic"]) and np.isfinite(last["roic"])
+    raw_roic = float(last["roic"]) if has_latest_roic else np.nan
+    roic_display = f"{raw_roic:.2f}%" if pd.notna(raw_roic) else "N/A"
+    slider_roic = float(np.clip(raw_roic, -40.0, 50.0)) if pd.notna(raw_roic) else 8.0
+
     cash_ratio = float(np.clip(_pick("cash_ratio", 0.40), 0.01, 2.50))
     current_ratio = float(np.clip(_pick("current_ratio", 1.30), 0.15, 6.00))
     altman_z_em = float(_pick("altman_z_em", 5.50))
@@ -347,7 +365,7 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
 
     bh = evaluate_baseline_health(
         ebitda_margin=base_ebitda,
-        roic=base_roic,
+        roic=None if pd.isna(raw_roic) else raw_roic,
         net_debt_to_ebitda=None if pd.isna(raw_lev) else raw_lev,
         cash_ratio=cash_ratio,
         current_ratio=current_ratio,
@@ -361,9 +379,13 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
         "name": str(last.get("name", ticker)),
         "market": str(last.get("market", "US")),
         "sector": sector,
+        "functional_ccy": BIST_FUNCTIONAL_CURRENCY.get(str(ticker), "USD"),
+        "tms29_subject": str(ticker) in TRY_FUNCTIONAL_BIST_TICKERS,
         "latest_quarter": str(last.get("quarter", "2026Q3")),
         "base_ebitda": base_ebitda,
-        "base_roic": base_roic,
+        "base_roic": slider_roic,
+        "raw_roic": raw_roic,
+        "roic_display": roic_display,
         "net_debt_ebitda": model_lev,
         "raw_net_debt_ebitda": raw_lev,
         "leverage_display": leverage_display,
@@ -385,6 +407,16 @@ def get_entity_baseline(panel: pd.DataFrame, ticker: str | None, quality: pd.Dat
     }
 
 
+def _sig_coef(params: dict[str, float], pvals: dict[str, float], key: str, strict_sig_filter: bool) -> float:
+    val = float(params.get(key, 0.0))
+    if not strict_sig_filter:
+        return val
+    p = pvals.get(key)
+    if p is None or not np.isfinite(p):
+        return 0.0
+    return val if float(p) < SIG_ALPHA else 0.0
+
+
 def _evaluate_post_shock_tier(
     *,
     baseline_health: dict[str, Any],
@@ -399,20 +431,15 @@ def _evaluate_post_shock_tier(
     is_zero_shock: bool,
     is_neg_ebitda_distress: bool = False,
 ) -> tuple[float, str]:
-    """
-    Compute Post-Shock Health Score (0–100) and 4-Tier Regime (`FORTRESS`, `RESILIENT`, `MODERATE`, `FRAGILE`).
-    At zero shock, returns the exact Baseline Financial Health so Baseline and Base Case are 100% consistent!
-    """
     base_score = float(baseline_health["score"])
     base_tier = str(baseline_health["tier"])
     if is_zero_shock:
         return base_score, base_tier
 
-    # Penalize/reward baseline health score strictly by incremental shock impact
     cash_drain_pct = max(0.0, (base_cash_m - post_cash_m) / max(1.0, base_cash_m))
     delta_score = (
         roic_delta * 2.4
-        + total_ebitda_delta * 1.4
+        + total_ebitda_delta * 1.6
         - cash_drain_pct * 22.0
         - max(0.0, post_net_debt_ebitda - 2.5) * 4.0
     )
@@ -433,7 +460,6 @@ def _evaluate_post_shock_tier(
         post_tier = "RESILIENT"
     else:
         post_tier = "MODERATE"
-
     return post_score, post_tier
 
 
@@ -460,16 +486,22 @@ def run_scenario_simulation(
     current_ratio: float = 1.30,
     altman_z_em: float = 5.50,
     raw_net_debt_ebitda: float | None = None,
+    raw_roic: float | None = None,
     is_neg_ebitda_distress: bool = False,
     include_m5_gov: bool = False,
     gov_score: float = 1.30,
+    strict_sig_filter: bool = True,
+    custom_ops_params: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """
-    Two-layer GeoFin v3.1 scenario simulation separating:
-      - `baseline_health` (current standalone balance sheet strength, 4-tier)
-      - `scenario_impact` (Layer 1 empirical + Layer 2 accounting identities -> post-shock tier & shift)
-    """
-    m3, m4, m5 = bundle["m3"], bundle["m4"], bundle["m5"]
+    m3 = bundle["m3"]
+    m4_firm = bundle["m4"]
+    m4_active = bundle.get("m4_twoway") or m4_firm
+    m5 = bundle["m5"]
+    meta = bundle.get("meta", {})
+    p_m3 = meta.get("M3", {}).get("pvalues", {})
+    p_m4_active = meta.get("M4_TW", meta.get("M4", {})).get("pvalues", {})
+    p_m4_firm = meta.get("M4", {}).get("pvalues", {})
+
     sector_models = bundle.get("sector_models", {})
     gpr_proj = bundle.get("gpr_projection", DEFAULT_GPR_PROJ)
     gov_med = float(bundle.get("gov_score_stats", DEFAULT_GOV_STATS).get("median", 1.30))
@@ -479,14 +511,13 @@ def run_scenario_simulation(
     dgpr = w_gprt * dgprt + w_gpra * dgpra
     oil_10 = oil_chg / 10.0
 
-    # Internal model leverage cap strictly for panel interaction linearity
     model_lev = float(np.clip(net_debt_ebitda, -1.0, MODEL_LEVERAGE_CAP))
 
-    # Standalone Baseline Financial Health (uses true raw leverage when supplied!)
     eff_raw_lev = net_debt_ebitda if raw_net_debt_ebitda is None else raw_net_debt_ebitda
+    eff_raw_roic = base_roic if raw_roic is None else raw_roic
     baseline_health = evaluate_baseline_health(
         ebitda_margin=base_ebitda,
-        roic=base_roic,
+        roic=None if (eff_raw_roic is None or (isinstance(eff_raw_roic, float) and np.isnan(eff_raw_roic))) else eff_raw_roic,
         net_debt_to_ebitda=None if (eff_raw_lev is None or (isinstance(eff_raw_lev, float) and np.isnan(eff_raw_lev))) else eff_raw_lev,
         cash_ratio=cash_ratio,
         current_ratio=current_ratio,
@@ -495,29 +526,43 @@ def run_scenario_simulation(
         is_neg_ebitda_distress=is_neg_ebitda_distress,
     )
 
-    # --- LAYER 1: EMPIRICAL PANEL ECONOMETRICS ---
     using_sector = sector_choice in sector_models
-    active_m = sector_models[sector_choice] if using_sector else m3
+    if using_sector:
+        active_m = sector_models[sector_choice]
+        eff_threat = float(active_m["gprt_z"]) * dgprt
+        eff_act = float(active_m["gpra_z"]) * dgpra
+        eff_oil_ebitda = float(active_m["brent_chg_10"]) * oil_10
+        eff_lev_ebitda = float(active_m["gpr_x_lev"]) * dgpr * model_lev
+        eff_cash_ebitda = float(active_m["gpr_x_cash"]) * dgpr * cash_ratio
+        eff_fx_ebitda = _sig_coef(m3, p_m3, "gpr_x_export", strict_sig_filter) * dgpr * (export_share - 0.50)
+    else:
+        eff_threat = _sig_coef(m3, p_m3, "gprt_z", strict_sig_filter) * dgprt
+        eff_act = _sig_coef(m3, p_m3, "gpra_z", strict_sig_filter) * dgpra
+        eff_oil_ebitda = _sig_coef(m3, p_m3, "brent_chg_10", strict_sig_filter) * oil_10
+        eff_lev_ebitda = _sig_coef(m3, p_m3, "gpr_x_lev", strict_sig_filter) * dgpr * (model_lev - 1.5)
+        eff_cash_ebitda = _sig_coef(m3, p_m3, "gpr_x_cash", strict_sig_filter) * dgpr * (cash_ratio - 0.40)
+        eff_fx_ebitda = _sig_coef(m3, p_m3, "gpr_x_export", strict_sig_filter) * dgpr * (export_share - 0.50)
 
-    eff_threat = active_m["gprt_z"] * dgprt
-    eff_act = active_m["gpra_z"] * dgpra
-    eff_oil_ebitda = active_m["brent_chg_10"] * oil_10
-    eff_lev_ebitda = active_m["gpr_x_lev"] * dgpr * model_lev
-    eff_cash_ebitda = active_m["gpr_x_cash"] * dgpr * cash_ratio
-    eff_fx_ebitda = m3["gpr_x_export"] * dgpr * export_share
     empirical_ebitda_delta = eff_threat + eff_act + eff_oil_ebitda + eff_lev_ebitda + eff_cash_ebitda + eff_fx_ebitda
 
     med_lev, med_cash = 1.5, 0.40
-    roic_oil = m4["brent_chg_10"] * oil_10
-    roic_lev = m4["gpr_x_lev"] * dgpr * (model_lev - med_lev)
-    roic_cash = m4["gpr_x_cash"] * dgpr * (cash_ratio - med_cash)
-    roic_gov = (m5["gpr_x_gov"] * dgpr * (gov_score - gov_med)) if include_m5_gov else 0.0
+    b_roic_oil = _sig_coef(m4_firm, p_m4_firm, "brent_chg_10", strict_sig_filter)
+    b_roic_lev = _sig_coef(m4_active, p_m4_active, "gpr_x_lev", strict_sig_filter)
+    if strict_sig_filter and not p_m4_active:
+        b_roic_lev = float(m4_active.get("gpr_x_lev", -0.85))
+    b_roic_cash = _sig_coef(m4_active, p_m4_active, "gpr_x_cash", strict_sig_filter)
+
+    roic_oil = b_roic_oil * oil_10
+    roic_lev = b_roic_lev * dgpr * (model_lev - med_lev)
+    roic_cash = b_roic_cash * dgpr * (cash_ratio - med_cash)
+    roic_gov = (float(m5.get("gpr_x_gov", 0.0)) * dgpr * (gov_score - gov_med)) if include_m5_gov else 0.0
     roic_delta = roic_oil + roic_lev + roic_cash + roic_gov
     stressed_roic = base_roic + roic_delta
 
-    # --- LAYER 2: ACCOUNTING & NET WORKING CAPITAL IDENTITIES ---
     sec_key = sector_choice if sector_choice in SECTOR_OPS_CALIBRATION else "All"
-    cal = SECTOR_OPS_CALIBRATION[sec_key]
+    cal = dict(SECTOR_OPS_CALIBRATION[sec_key])
+    if custom_ops_params:
+        cal.update({k: float(v) for k, v in custom_ops_params.items() if k in cal and v is not None})
 
     ops_freight_pp = (freight_chg / 10.0) * cal["freight_to_ebitda_per_10pct"]
     ops_demand_pp = (export_demand_chg / 10.0) * cal["demand_to_ebitda_per_10pct"] * max(0.35, export_share)
@@ -534,8 +579,9 @@ def run_scenario_simulation(
     implied_total_debt_m = max(0.0, base_net_debt_m + base_cash_m)
 
     cogs_ttm_m = revenue_ttm_m * (1.0 - float(np.clip(base_ebitda / 100.0, 0.05, 0.50)))
-    wc_need_m = (cogs_ttm_m / 360.0) * max(0.0, supply_delay_days) * 0.50
-    floating_share = cal["floating_debt_share"]
+    nwc_factor = float(cal["nwc_cogs_factor"])
+    wc_need_m = (cogs_ttm_m / 360.0) * max(0.0, supply_delay_days) * nwc_factor
+    floating_share = float(cal["floating_debt_share"])
     extra_interest_m = implied_total_debt_m * floating_share * (max(0.0, rate_shock_bps) / 10000.0)
     total_cash_drain_m = wc_need_m + extra_interest_m
     post_cash_m = max(0.0, base_cash_m - total_cash_drain_m)
@@ -579,6 +625,7 @@ def run_scenario_simulation(
         "w_gprt": w_gprt,
         "w_gpra": w_gpra,
         "using_sector": using_sector,
+        "strict_sig_filter": strict_sig_filter,
         "model_leverage_used": model_lev,
         "baseline_health": baseline_health,
         "baseline_score": baseline_health["score"],
@@ -612,6 +659,7 @@ def run_scenario_simulation(
         "post_net_debt_ebitda": post_net_debt_ebitda,
         "post_leverage_display": post_leverage_display,
         "floating_debt_share": floating_share,
+        "nwc_cogs_factor": nwc_factor,
         "resilience_score": post_score,
         "score_delta": round(post_score - baseline_health["score"], 1),
         "verdict_code": post_tier,
@@ -625,10 +673,7 @@ def build_three_case_comparison(
     custom_shocks: dict[str, float],
 ) -> pd.DataFrame:
     cases = [
-        (
-            "Base Case",
-            {"dgprt": 0.0, "dgpra": 0.0, "oil_chg": 0.0, "usdtry_chg": 0.0, "freight_chg": 0.0, "rate_shock_bps": 0.0, "export_demand_chg": 0.0, "supply_delay_days": 0.0},
-        ),
+        ("Base Case", {"dgprt": 0.0, "dgpra": 0.0, "oil_chg": 0.0, "usdtry_chg": 0.0, "freight_chg": 0.0, "rate_shock_bps": 0.0, "export_demand_chg": 0.0, "supply_delay_days": 0.0}),
         ("Adverse Case (Active)", dict(custom_shocks)),
         (
             "Severe Case (Tail Shock)",
@@ -665,16 +710,30 @@ def build_three_case_comparison(
     return pd.DataFrame(rows)
 
 
-def compute_roic_sensitivity_matrix(bundle: dict[str, Any], oil_chg: float, cash_ratio: float) -> tuple[list[float], list[float], np.ndarray]:
-    m4 = bundle["m4"]
+def compute_roic_sensitivity_matrix(
+    bundle: dict[str, Any],
+    oil_chg: float,
+    cash_ratio: float,
+    strict_sig_filter: bool = True,
+) -> tuple[list[float], list[float], np.ndarray]:
+    m4_active = bundle.get("m4_twoway") or bundle["m4"]
+    m4_firm = bundle["m4"]
+    meta = bundle.get("meta", {})
+    p_m4_act = meta.get("M4_TW", meta.get("M4", {})).get("pvalues", {})
+    p_m4_f = meta.get("M4", {}).get("pvalues", {})
+
+    b_lev = _sig_coef(m4_active, p_m4_act, "gpr_x_lev", strict_sig_filter) if p_m4_act else float(m4_active.get("gpr_x_lev", -0.85))
+    b_cash = _sig_coef(m4_active, p_m4_act, "gpr_x_cash", strict_sig_filter)
+    b_oil = _sig_coef(m4_firm, p_m4_f, "brent_chg_10", strict_sig_filter)
+
     med_lev, med_cash = 1.5, 0.40
     levs = [0.5, 1.0, 1.5, 2.5, 3.5, 4.5]
     gprs = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
     grid = np.zeros((len(levs), len(gprs)), dtype=float)
-    oil_eff = m4["brent_chg_10"] * (oil_chg / 10.0)
+    oil_eff = b_oil * (oil_chg / 10.0)
     for i, lv in enumerate(levs):
         for j, gp in enumerate(gprs):
-            grid[i, j] = round(oil_eff + gp * (m4["gpr_x_lev"] * (lv - med_lev) + m4["gpr_x_cash"] * (cash_ratio - med_cash)), 2)
+            grid[i, j] = round(oil_eff + gp * (b_lev * (lv - med_lev) + b_cash * (cash_ratio - med_cash)), 2)
     return levs, gprs, grid
 
 
@@ -685,13 +744,14 @@ def compute_liquidity_sensitivity_matrix(
     total_debt_m: float,
     floating_share: float = 0.40,
     base_ebitda_pct: float = 16.0,
+    nwc_cogs_factor: float = 0.50,
 ) -> tuple[list[int], list[int], np.ndarray]:
     delays = [0, 10, 20, 30, 45]
     bps_list = [0, 200, 400, 600, 800]
     cogs_m = revenue_ttm_m * (1.0 - float(np.clip(base_ebitda_pct / 100.0, 0.05, 0.50)))
     grid = np.zeros((len(delays), len(bps_list)), dtype=float)
     for i, d in enumerate(delays):
-        wc = (cogs_m / 360.0) * d * 0.50
+        wc = (cogs_m / 360.0) * d * nwc_cogs_factor
         for j, bps in enumerate(bps_list):
             intr = total_debt_m * floating_share * (bps / 10000.0)
             post_c = max(0.0, base_cash_m - wc - intr)
@@ -707,24 +767,40 @@ def compute_ebitda_oil_freight_sensitivity(
     net_debt_ebitda: float = 2.0,
     cash_ratio: float = 0.40,
     export_share: float = 0.45,
+    strict_sig_filter: bool = True,
+    freight_sens: float | None = None,
 ) -> tuple[list[int], list[int], np.ndarray]:
     sector_models = bundle.get("sector_models", {})
-    active_m = sector_models[sector_choice] if sector_choice in sector_models else bundle["m3"]
+    using_sec = sector_choice in sector_models
+    m3 = bundle["m3"]
+    p_m3 = bundle.get("meta", {}).get("M3", {}).get("pvalues", {})
+
     sec_key = sector_choice if sector_choice in SECTOR_OPS_CALIBRATION else "All"
     cal = SECTOR_OPS_CALIBRATION[sec_key]
+    f_slope = float(freight_sens) if freight_sens is not None else cal["freight_to_ebitda_per_10pct"]
+
+    if using_sec:
+        active_m = sector_models[sector_choice]
+        b_oil = float(active_m["brent_chg_10"])
+        bs_base = (
+            float(active_m["gpr_x_lev"]) * dgpr * min(net_debt_ebitda, MODEL_LEVERAGE_CAP)
+            + float(active_m["gpr_x_cash"]) * dgpr * cash_ratio
+        )
+    else:
+        b_oil = _sig_coef(m3, p_m3, "brent_chg_10", strict_sig_filter)
+        bs_base = (
+            _sig_coef(m3, p_m3, "gpr_x_lev", strict_sig_filter) * dgpr * (min(net_debt_ebitda, MODEL_LEVERAGE_CAP) - 1.5)
+            + _sig_coef(m3, p_m3, "gpr_x_cash", strict_sig_filter) * dgpr * (cash_ratio - 0.40)
+            + _sig_coef(m3, p_m3, "gpr_x_export", strict_sig_filter) * dgpr * (export_share - 0.50)
+        )
 
     oils = [-10, 10, 30, 50, 80]
     freights = [0, 20, 40, 70, 100]
-    bs_base = (
-        active_m["gpr_x_lev"] * dgpr * min(net_debt_ebitda, MODEL_LEVERAGE_CAP)
-        + active_m["gpr_x_cash"] * dgpr * cash_ratio
-        + bundle["m3"]["gpr_x_export"] * dgpr * export_share
-    )
     grid = np.zeros((len(oils), len(freights)), dtype=float)
     for i, oil in enumerate(oils):
-        oil_eff = active_m["brent_chg_10"] * (oil / 10.0)
+        oil_eff = b_oil * (oil / 10.0)
         for j, frt in enumerate(freights):
-            frt_eff = (frt / 10.0) * cal["freight_to_ebitda_per_10pct"]
+            frt_eff = (frt / 10.0) * f_slope
             grid[i, j] = round(bs_base + oil_eff + frt_eff, 2)
     return oils, freights, grid
 
@@ -736,7 +812,6 @@ def build_data_reliability_indicator(
     max_cutoff: str = "2026Q3",
     lang: str = "en",
 ) -> dict[str, Any]:
-    """Build transparent per-company Data Reliability Indicator (Coverage %, Quarters, Source, Missing Fields)."""
     is_tr = str(lang).lower().startswith("tr")
     sub = panel[panel["ticker"] == ticker].sort_values("quarter") if not panel.empty else pd.DataFrame()
     q_match = quality[quality["ticker"] == ticker] if (not quality.empty and "ticker" in quality.columns) else pd.DataFrame()
@@ -744,6 +819,8 @@ def build_data_reliability_indicator(
 
     market = str(sub["market"].iloc[-1]) if not sub.empty else str(q_row.get("market", "US"))
     source = "İş Yatırım (IAS-21 USD)" if market == "BIST" else "SEC EDGAR XBRL (Company Facts)"
+    func_ccy = BIST_FUNCTIONAL_CURRENCY.get(str(ticker), "USD")
+    tms29_subj = str(ticker) in TRY_FUNCTIONAL_BIST_TICKERS
     n_q = int(q_row.get("quarters", len(sub)))
     expected_q = 43
     min_q = str(q_row.get("min_quarter", sub["quarter"].min() if not sub.empty else "2016Q1"))
@@ -755,13 +832,12 @@ def build_data_reliability_indicator(
     complete_cutoff = bool(q_row.get("complete_through_cutoff", max_q >= max_cutoff))
     high_cov = bool(q_row.get("high_coverage_flag", debt_cov >= 80.0 and n_q >= 40 and complete_cutoff))
 
-    # Overall coverage score (weighted average of time coverage & debt tag coverage)
     time_cov_pct = min(100.0, (n_q / expected_q) * 100.0)
     overall_cov_pct = round(0.5 * time_cov_pct + 0.5 * debt_cov, 1)
 
     issues = []
     if debt_cov < 80.0:
-        issues.append(f"Borç etiketi seyrek (%{debt_cov:.1f})" if is_tr else f"Sparse XBRL debt tag ({debt_cov:.1f}%)")
+        issues.append(f"Borç etiketi seyrek (%{debt_cov:.1f}; eksik borçta ROIC/IC maskeli)" if is_tr else f"Sparse XBRL debt tag ({debt_cov:.1f}%; ROIC/IC masked when debt missing)")
     if not complete_cutoff:
         issues.append(f"Erken bitiş ({max_q} < {max_cutoff})" if is_tr else f"Ends early ({max_q} < {max_cutoff})")
     if rev_miss > 0:
@@ -782,6 +858,14 @@ def build_data_reliability_indicator(
         badge = "Orta — Veri Şerhli" if is_tr else "Moderate — Caveated"
         level = "MODERATE"
 
+    tms_str = (
+        ("TMS 29 Tabi (TRY)" if tms29_subj else f"TMS 29 Muaf ({func_ccy})")
+        if market == "BIST" else "US GAAP (USD)"
+    ) if is_tr else (
+        ("TMS 29 Subject (TRY)" if tms29_subj else f"TMS 29 Exempt ({func_ccy})")
+        if market == "BIST" else "US GAAP (USD)"
+    )
+
     return {
         "ticker": ticker,
         "reliability_level": level,
@@ -791,6 +875,9 @@ def build_data_reliability_indicator(
         "quarters_str": f"{n_q}/{expected_q}",
         "span_str": f"{min_q}–{max_q}",
         "primary_source": source,
+        "functional_ccy": func_ccy,
+        "tms29_subject": tms29_subj,
+        "accounting_regime": tms_str,
         "last_quarter": max_q,
         "missing_data": missing_summary,
         "has_missing_data": len(issues) > 0,
@@ -803,10 +890,6 @@ def build_company_scorecard(
     ticker: str,
     lang: str = "en",
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """
-    Build the single-page Corporate Financial Scorecard comparing Latest Quarter vs. 10Y Avg vs. Sector Median,
-    with transparent un-hidden raw leverage and `N/M` when TTM EBITDA <= 0.
-    """
     is_tr = str(lang).lower().startswith("tr")
     sub = panel[panel["ticker"] == ticker].sort_values("quarter")
     if sub.empty:
@@ -816,12 +899,7 @@ def build_company_scorecard(
     sector = base_ent["sector"]
     sec_df = panel[panel["sector"] == sector]
 
-    # Sector rank by 10Y average resilience_index
-    peer_rank_df = (
-        sec_df.groupby("ticker")["resilience_index"]
-        .mean()
-        .sort_values(ascending=False)
-    )
+    peer_rank_df = sec_df.groupby("ticker")["resilience_index"].mean().sort_values(ascending=False)
     rank_pos = int(list(peer_rank_df.index).index(ticker)) + 1 if ticker in peer_rank_df.index else 1
     rank_tot = int(len(peer_rank_df))
 
@@ -833,74 +911,25 @@ def build_company_scorecard(
     ccc_latest = float(last["ccc_days"]) if pd.notna(last.get("ccc_days")) else np.nan
     nd_avg = float(sub["net_debt_to_ebitda"].mean()) if sub["net_debt_to_ebitda"].notna().any() else np.nan
     sec_nd_med = float(sec_df["net_debt_to_ebitda"].median()) if sec_df["net_debt_to_ebitda"].notna().any() else np.nan
+    roic_avg = float(sub["roic"].mean()) if sub["roic"].notna().any() else np.nan
 
     rows = [
-        (
-            "FAVÖK Marjı" if is_tr else "EBITDA Margin",
-            _fmt(base_ent["base_ebitda"], "%"),
-            _fmt(float(sub["ebitda_margin"].mean()), "%"),
-            _fmt(float(sec_df["ebitda_margin"].median()), "%"),
-        ),
-        (
-            "ROIC (4Ç TTM)" if is_tr else "ROIC (4Q TTM)",
-            _fmt(base_ent["base_roic"], "%"),
-            _fmt(float(sub["roic"].mean()), "%"),
-            _fmt(float(sec_df["roic"].median()), "%"),
-        ),
-        (
-            "Net Borç / FAVÖK (Gerçek)" if is_tr else "Net Debt / EBITDA (Actual)",
-            base_ent["leverage_display"],
-            _fmt(nd_avg, "x") if np.isfinite(nd_avg) else "N/M",
-            _fmt(sec_nd_med, "x"),
-        ),
-        (
-            "Gerçek Net Borç ($M)" if is_tr else "Actual Net Debt ($M)",
-            f"${base_ent['net_debt_m']:,.1f}M" if pd.notna(base_ent["net_debt_m"]) else "N/A",
-            f"${float(sub['net_debt_usd'].mean())/1e6:,.1f}M" if sub["net_debt_usd"].notna().any() else "N/A",
-            f"${float(sec_df['net_debt_usd'].median())/1e6:,.1f}M" if sec_df["net_debt_usd"].notna().any() else "N/A",
-        ),
-        (
-            "Nakit Oranı" if is_tr else "Cash Ratio",
-            _fmt(base_ent["cash_ratio"], "x"),
-            _fmt(float(sub["cash_ratio"].mean()), "x"),
-            _fmt(float(sec_df["cash_ratio"].median()), "x"),
-        ),
-        (
-            "Cari Oran" if is_tr else "Current Ratio",
-            _fmt(base_ent["current_ratio"], "x"),
-            _fmt(float(sub["current_ratio"].mean()), "x"),
-            _fmt(float(sec_df["current_ratio"].median()), "x"),
-        ),
-        (
-            "Altman Z''-Skoru (EM)" if is_tr else "Altman Z''-Score (EM)",
-            _fmt(base_ent["altman_z_em"], ""),
-            _fmt(float(sub["altman_z_em"].mean()), ""),
-            _fmt(float(sec_df["altman_z_em"].median()), ""),
-        ),
-        (
-            "Nakit Döngüsü (CCC, gün)" if is_tr else "Cash Conversion Cycle (days)",
-            _fmt(ccc_latest, " d", 1),
-            _fmt(float(sub["ccc_days"].mean()), " d", 1),
-            _fmt(float(sec_df["ccc_days"].median()), " d", 1),
-        ),
-        (
-            "Finansal Dayanıklılık Endeksi" if is_tr else "Financial Resilience Index",
-            _fmt(res_latest, " / 100", 1),
-            _fmt(float(sub["resilience_index"].mean()), " / 100", 1),
-            _fmt(float(sec_df["resilience_index"].median()), " / 100", 1),
-        ),
+        ("FAVÖK Marjı" if is_tr else "EBITDA Margin", _fmt(base_ent["base_ebitda"], "%"), _fmt(float(sub["ebitda_margin"].mean()), "%"), _fmt(float(sec_df["ebitda_margin"].median()), "%")),
+        ("ROIC (4Ç TTM)" if is_tr else "ROIC (4Q TTM)", base_ent["roic_display"], _fmt(roic_avg, "%"), _fmt(float(sec_df["roic"].median()), "%")),
+        ("Net Borç / FAVÖK (Gerçek)" if is_tr else "Net Debt / EBITDA (Actual)", base_ent["leverage_display"], _fmt(nd_avg, "x") if np.isfinite(nd_avg) else "N/M", _fmt(sec_nd_med, "x")),
+        ("Gerçek Net Borç ($M)" if is_tr else "Actual Net Debt ($M)", f"${base_ent['net_debt_m']:,.1f}M" if pd.notna(base_ent["net_debt_m"]) else "N/A", f"${float(sub['net_debt_usd'].mean())/1e6:,.1f}M" if sub["net_debt_usd"].notna().any() else "N/A", f"${float(sec_df['net_debt_usd'].median())/1e6:,.1f}M" if sec_df["net_debt_usd"].notna().any() else "N/A"),
+        ("Nakit Oranı" if is_tr else "Cash Ratio", _fmt(base_ent["cash_ratio"], "x"), _fmt(float(sub["cash_ratio"].mean()), "x"), _fmt(float(sec_df["cash_ratio"].median()), "x")),
+        ("Cari Oran" if is_tr else "Current Ratio", _fmt(base_ent["current_ratio"], "x"), _fmt(float(sub["current_ratio"].mean()), "x"), _fmt(float(sec_df["current_ratio"].median()), "x")),
+        ("Altman Z''-Skoru (EM)" if is_tr else "Altman Z''-Score (EM)", _fmt(base_ent["altman_z_em"], ""), _fmt(float(sub["altman_z_em"].mean()), ""), _fmt(float(sec_df["altman_z_em"].median()), "")),
+        ("Nakit Döngüsü (CCC, gün)" if is_tr else "Cash Conversion Cycle (days)", _fmt(ccc_latest, " d", 1), _fmt(float(sub["ccc_days"].mean()), " d", 1), _fmt(float(sec_df["ccc_days"].median()), " d", 1)),
+        ("Finansal Dayanıklılık Endeksi" if is_tr else "Financial Resilience Index", _fmt(res_latest, " / 100", 1), _fmt(float(sub["resilience_index"].mean()), " / 100", 1), _fmt(float(sec_df["resilience_index"].median()), " / 100", 1)),
     ]
     cols = (
         ["Finansal Gösterge", f"Son Çeyrek ({base_ent['latest_quarter']})", "10 Yıllık Ortalama", "Sektör Medyanı"]
         if is_tr else
         ["Financial Metric", f"Latest ({base_ent['latest_quarter']})", "10-Year Average", "Sector Median"]
     )
-    meta_sc = {
-        "baseline_health": base_ent["baseline_health"],
-        "sector_rank": f"#{rank_pos} / {rank_tot}",
-        "base_ent": base_ent,
-    }
-    return pd.DataFrame(rows, columns=cols), meta_sc
+    return pd.DataFrame(rows, columns=cols), {"baseline_health": base_ent["baseline_health"], "sector_rank": f"#{rank_pos} / {rank_tot}", "base_ent": base_ent}
 
 
 def generate_executive_summary(
@@ -913,20 +942,11 @@ def generate_executive_summary(
     bundle: dict[str, Any],
     lang: str = "en",
 ) -> dict[str, Any]:
-    """
-    Generate a structured 5-section Boardroom Executive Summary:
-      1. Key Financial Vulnerabilities
-      2. Geopolitical Exposure
-      3. Potential Financial Impact
-      4. Recommended Strategic Actions
-      5. Data Limitations
-    """
     is_tr = str(lang).lower().startswith("tr")
     lk = "tr" if is_tr else "en"
     tkr = base_ent.get("ticker", "CUSTOM")
     qual = COMPANY_PROFILES.get(tkr)
 
-    # 1. Key Financial Vulnerabilities
     vulns = []
     if base_ent.get("is_neg_ebitda_distress"):
         vulns.append(
@@ -936,30 +956,29 @@ def generate_executive_summary(
         )
     elif base_ent.get("is_leverage_capped"):
         vulns.append(
-            f"Gerçek Net Borç/FAVÖK oranı `{base_ent['leverage_display']}` olup ekonometrik stres eşiğinin oldukça üzerindedir; faiz ve marj şoklarına duyarlılığı yüksektir."
+            f"Gerçek Net Borç/FAVÖK oranı `{base_ent['leverage_display']}` olup ihtiyatlı kaldıraç eşiklerinin oldukça üzerindedir."
             if is_tr else
-            f"Actual reported Net Debt/EBITDA is `{base_ent['leverage_display']}`, well above prudent leverage thresholds and highly sensitive to rate and earnings shocks."
+            f"Actual reported Net Debt/EBITDA is `{base_ent['leverage_display']}`, well above prudent leverage thresholds."
+        )
+    elif base_ent.get("baseline_warning") == "missing_debt":
+        vulns.append(
+            f"XBRL borç etiketi seyrek (`%{base_ent['debt_coverage_pct']:.1f}`) olduğu için son Net Borç/FAVÖK ve ROIC maskelenmiştir (`N/A`)."
+            if is_tr else
+            f"Sparse XBRL debt tag coverage (`{base_ent['debt_coverage_pct']:.1f}%`) masks latest Net Debt/EBITDA and ROIC (`N/A`)."
         )
     if base_ent["cash_ratio"] < 0.25:
         vulns.append(
-            f"Nakit Oranı (`{base_ent['cash_ratio']:.2f}x`) tedarik zinciri gecikmesi ve işletme sermayesi uzamalarına karşı görece dar bir likidite yastığı sunmaktadır."
+            f"Nakit Oranı (`{base_ent['cash_ratio']:.2f}x`) tedarik zinciri gecikmelerine karşı dar bir likidite yastığı sunmaktadır."
             if is_tr else
-            f"Cash Ratio (`{base_ent['cash_ratio']:.2f}x`) offers a relatively tight liquidity buffer against supply-chain delays and working-capital stretch."
-        )
-    if base_ent["base_roic"] < 6.0:
-        vulns.append(
-            f"Baz sermaye verimliliği (ROIC `%{base_ent['base_roic']:.1f}`) kriz kaynaklı marj sıkışmasını emecek dar bir kârlılık alanı bırakmaktadır."
-            if is_tr else
-            f"Baseline capital efficiency (ROIC `{base_ent['base_roic']:.1f}%`) leaves a narrow profitability cushion to absorb crisis-driven margin compression."
+            f"Cash Ratio (`{base_ent['cash_ratio']:.2f}x`) provides a relatively tight liquidity buffer against supply-chain delays."
         )
     if not vulns:
         vulns.append(
-            f"Mevcut bilanço sağlıklıdır (Baz Sağlık: `{sim_result['baseline_tier']}`, `{sim_result['baseline_score']:.1f}/100`; Net Borç/FAVÖK `{base_ent['leverage_display']}`, Nakit `{base_ent['cash_ratio']:.2f}x`); ana risk yalnızca kuyruk şoklarında işletme sermayesi sıkışmasıdır."
+            f"Mevcut bilanço sağlıklıdır (Baz Sağlık: `{sim_result['baseline_tier']}`, `{sim_result['baseline_score']:.1f}/100`; Net Borç/FAVÖK `{base_ent['leverage_display']}`, Nakit `{base_ent['cash_ratio']:.2f}x`)."
             if is_tr else
-            f"Current balance sheet is sound (Baseline Health: `{sim_result['baseline_tier']}`, `{sim_result['baseline_score']:.1f}/100`; Net Debt/EBITDA `{base_ent['leverage_display']}`, Cash `{base_ent['cash_ratio']:.2f}x`); primary vulnerability is tail-shock working-capital drain."
+            f"Current balance sheet is sound (Baseline Health: `{sim_result['baseline_tier']}`, `{sim_result['baseline_score']:.1f}/100`; Net Debt/EBITDA `{base_ent['leverage_display']}`, Cash `{base_ent['cash_ratio']:.2f}x`)."
         )
 
-    # 2. Geopolitical Exposure
     if qual:
         geo_exp = (
             f"{qual['geo_markets'][lk]}. Kur kanalı: {qual['fx_sensitivity'][lk]}. "
@@ -970,54 +989,51 @@ def generate_executive_summary(
         )
     else:
         geo_exp = (
-            f"Özel şirket profili (Döviz/İhracat Payı: `%{base_ent['export_share']*100:.0f}`). Yüksek GPR ve petrol şokları hem enerji maliyetleri hem finansman kanalı üzerinden etki yaratmaktadır."
+            f"Özel şirket profili (Döviz/İhracat Payı: `%{base_ent['export_share']*100:.0f}`)."
             if is_tr else
-            f"Custom corporate profile (Hard-Currency/Export Share: `{base_ent['export_share']*100:.0f}%`). Elevated GPR and Brent surges transmit through energy costs and balance-sheet financing channels."
+            f"Custom corporate profile (Hard-Currency/Export Share: `{base_ent['export_share']*100:.0f}%`)."
         )
 
-    # 3. Potential Financial Impact
     impact_txt = (
-        f"Aktif senaryoda (`ΔGPR_z = +{sim_result['dgpr']:.2f} SD`), **Baz Bilanço Sağlığı `{sim_result['baseline_tier']}` (`{sim_result['baseline_score']:.1f}/100`)** düzeyinden "
-        f"**Şok Sonrası `{sim_result['verdict_code']}` (`{sim_result['resilience_score']:.1f}/100`)** düzeyine kaymaktadır. "
-        f"Model 4 ampirik ROIC etkisi **`{sim_result['roic_delta']:+.2f}` puan** (Stresli ROIC: `%{sim_result['stressed_roic']:.1f}`), "
-        f"toplam FAVÖK etkisi **`{sim_result['total_ebitda_delta']:+.2f}` puan** (Stresli FAVÖK: `%{sim_result['stressed_ebitda']:.1f}`), "
-        f"Net İşletme Sermayesi ihtiyacı **`${sim_result['wc_need_m']:.1f}M`** ve ek yıllık faiz yükü **`${sim_result['extra_interest_m']:.1f}M`** olarak hesaplanmıştır "
-        f"(Şok Sonrası Nakit Oranı: `{sim_result['post_cash_ratio']:.2f}x`, Net Borç/FAVÖK: `{sim_result['post_leverage_display']}`)."
+        f"Aktif senaryoda (`ΔGPR_z = +{sim_result['dgpr']:.2f} SD`), **Baz Sağlık `{sim_result['baseline_tier']}` (`{sim_result['baseline_score']:.1f}/100`)** düzeyinden "
+        f"**Şok Sonrası `{sim_result['verdict_code']}` (`{sim_result['resilience_score']:.1f}/100`)** düzeyine geçmektedir. "
+        f"İki Yönlü FE Model 4 ROIC etkisi **`{sim_result['roic_delta']:+.2f}` puan** (Stresli ROIC: `%{sim_result['stressed_roic']:.1f}`), "
+        f"FAVÖK etkisi **`{sim_result['total_ebitda_delta']:+.2f}` puan** (Stresli FAVÖK: `%{sim_result['stressed_ebitda']:.1f}`), "
+        f"NWC ihtiyacı **`${sim_result['wc_need_m']:.1f}M`** ve ek faiz yükü **`${sim_result['extra_interest_m']:.1f}M`** olarak hesaplanmıştır "
+        f"(Şok Sonrası Nakit: `{sim_result['post_cash_ratio']:.2f}x`, Net Borç/FAVÖK: `{sim_result['post_leverage_display']}`)."
         if is_tr else
-        f"Under the active scenario (`ΔGPR_z = +{sim_result['dgpr']:.2f} SD`), corporate standing shifts from **Baseline `{sim_result['baseline_tier']}` (`{sim_result['baseline_score']:.1f}/100`)** "
+        f"Under the active scenario (`ΔGPR_z = +{sim_result['dgpr']:.2f} SD`), standing shifts from **Baseline `{sim_result['baseline_tier']}` (`{sim_result['baseline_score']:.1f}/100`)** "
         f"to **Post-Shock `{sim_result['verdict_code']}` (`{sim_result['resilience_score']:.1f}/100`)**. "
-        f"Empirical Model 4 ROIC impact is **`{sim_result['roic_delta']:+.2f}` pp** (Stressed ROIC: `{sim_result['stressed_roic']:.1f}%`), "
+        f"Two-Way FE Model 4 ROIC impact is **`{sim_result['roic_delta']:+.2f}` pp** (Stressed ROIC: `{sim_result['stressed_roic']:.1f}%`), "
         f"total EBITDA impact is **`{sim_result['total_ebitda_delta']:+.2f}` pp** (Stressed EBITDA: `{sim_result['stressed_ebitda']:.1f}%`), "
-        f"Net Working Capital tie-up is **`${sim_result['wc_need_m']:.1f}M`** and extra annual interest is **`${sim_result['extra_interest_m']:.1f}M`** "
-        f"(Post-Shock Cash Ratio: `{sim_result['post_cash_ratio']:.2f}x`, Net Debt/EBITDA: `{sim_result['post_leverage_display']}`)."
+        f"NWC tie-up is **`${sim_result['wc_need_m']:.1f}M`** and extra interest is **`${sim_result['extra_interest_m']:.1f}M`** "
+        f"(Post-Shock Cash: `{sim_result['post_cash_ratio']:.2f}x`, Net Debt/EBITDA: `{sim_result['post_leverage_display']}`)."
     )
 
-    # 4. Recommended Strategic Actions (top 4 prioritized)
     rec_bullets = [f"**{a['dept']}:** {a['action']}" for a in actions]
 
-    # 5. Data Limitations
-    m4_meta = bundle.get("meta", {}).get("M4", {})
+    m4_meta = bundle.get("meta", {}).get("M4_TW", bundle.get("meta", {}).get("M4", {}))
     dk_p = m4_meta.get("pvalues", {})
     fc_p = m4_meta.get("fc_pvalues", {})
+    lofo = bundle.get("lofo_sensitivity", {}).get("M4_ROIC_TwoWay_FE", {})
+    lofo_str = (
+        f" LOFO: {lofo.get('dk_p_lt_05_count', '?')}/{lofo.get('n_firms_tested', 16)} alt-örneklemde DK p<0.05."
+        if (is_tr and lofo) else
+        (f" LOFO: DK p<0.05 in {lofo.get('dk_p_lt_05_count', '?')}/{lofo.get('n_firms_tested', 16)} runs." if lofo else "")
+    )
     rel_note = (
-        f"Seçili şirket veri güvenilirliği: `{reliability['reliability_badge']}` (`{reliability['quarters_str']}`, Kaynak: `{reliability['primary_source']}`, Eksik: `{reliability['missing_data']}`)."
-        if reliability else
-        "Özel profil manuel bilanço girdileriyle çalıştırılmıştır."
+        f"Güvenilirlik: `{reliability['reliability_badge']}` (`{reliability['quarters_str']}`, `{reliability['accounting_regime']}`, Eksik: `{reliability['missing_data']}`)."
+        if reliability else "Özel profil manuel girdilerle çalışmıştır."
     ) if is_tr else (
-        f"Entity data reliability: `{reliability['reliability_badge']}` (`{reliability['quarters_str']}`, Source: `{reliability['primary_source']}`, Missing: `{reliability['missing_data']}`)."
-        if reliability else
-        "Custom profile runs on user-supplied balance-sheet inputs."
+        f"Reliability: `{reliability['reliability_badge']}` (`{reliability['quarters_str']}`, `{reliability['accounting_regime']}`, Missing: `{reliability['missing_data']}`)."
+        if reliability else "Custom profile runs on user-supplied balance-sheet inputs."
     )
     lim_txt = (
-        f"{rel_note} Model 4 (N={m4_meta.get('n_obs', 541)}) kaldıraç etkileşimi her iki standart hatada anlamlıdır "
-        f"(DK p={dk_p.get('gpr_x_lev', 0.049):.3f} / Kümeli p={fc_p.get('gpr_x_lev', 0.019):.3f}); nakit etkileşimi SE-duyarlıdır "
-        f"(DK p={dk_p.get('gpr_x_cash', 0.125):.3f} / Kümeli p={fc_p.get('gpr_x_cash', 0.195):.3f}). "
-        f"Katman 2 muhasebe özdeşlikleri (`ΔNWC = %50 × SMM/360 × Gün`) senaryo duyarlılığı sunar; yatırım tavsiyesi değildir."
+        f"{rel_note} İki Yönlü FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Kaldıraç` DK p={dk_p.get('gpr_x_lev', 0.015):.3f} / Küçük Küme t p={fc_p.get('gpr_x_lev', 0.034):.3f}.{lofo_str} "
+        f"Hayatta kalma yanlılığı (16 büyük ölçekli firma) ve 3-çeyrek TTM örtüşmesi mevcuttur; senaryo duyarlılığıdır, yatırım tavsiyesi değildir."
         if is_tr else
-        f"{rel_note} Model 4 (N={m4_meta.get('n_obs', 541)}) leverage interaction is significant across both SE estimators "
-        f"(DK p={dk_p.get('gpr_x_lev', 0.049):.3f} / Clustered p={fc_p.get('gpr_x_lev', 0.019):.3f}); cash interaction is SE-sensitive "
-        f"(DK p={dk_p.get('gpr_x_cash', 0.125):.3f} / Clustered p={fc_p.get('gpr_x_cash', 0.195):.3f}). "
-        f"Layer 2 accounting identities (`ΔNWC = 50% × COGS/360 × Days`) provide scenario sensitivity, not investment advice."
+        f"{rel_note} Two-Way FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Leverage` DK p={dk_p.get('gpr_x_lev', 0.015):.3f} / Small-Cluster t p={fc_p.get('gpr_x_lev', 0.034):.3f}.{lofo_str} "
+        f"Survivorship bias (16 surviving large-caps) and 3-quarter TTM overlap apply; scenario sensitivity only, not investment advice."
     )
 
     sections = {
@@ -1027,7 +1043,6 @@ def generate_executive_summary(
         "strategic_actions": rec_bullets,
         "data_limitations": lim_txt,
     }
-
     if is_tr:
         md = (
             f"# GeoFin Yönetici Özeti — {entity_label}\n\n"
@@ -1044,7 +1059,7 @@ def generate_executive_summary(
             f"### 2. Geopolitical Exposure\n{sections['geopolitical_exposure']}\n\n"
             f"### 3. Potential Financial Impact\n{sections['financial_impact']}\n\n"
             f"### 4. Recommended Strategic Actions\n" + "\n".join(f"- {b}" for b in rec_bullets) + "\n\n"
-            f"### 5. Data Limitations\n{sections['data_limitations']}\n"
+            f"### 5. Data Limitations & Methodology\n{sections['data_limitations']}\n"
         )
     sections["markdown"] = md
     return sections
@@ -1056,7 +1071,6 @@ def build_company_profile(panel: pd.DataFrame, quality: pd.DataFrame, ev_firm: p
         return {}
     last = sub.iloc[-1]
     sector = str(last["sector"])
-
     peer_cols = ["ebitda_margin", "roic", "net_debt_to_ebitda", "cash_ratio", "current_ratio", "altman_z_em", "ccc_days", "resilience_index"]
     peer_df = (
         panel[panel["sector"] == sector]
@@ -1065,7 +1079,6 @@ def build_company_profile(panel: pd.DataFrame, quality: pd.DataFrame, ev_firm: p
         .round(2)
         .sort_values("resilience_index", ascending=False)
     )
-
     scorecard_df, sc_meta = build_company_scorecard(panel, quality, ticker, lang=lang)
     reliability = build_data_reliability_indicator(panel, quality, ticker, lang=lang)
     firm_cars = ev_firm[ev_firm["ticker"] == ticker].sort_values("event_date").copy() if not ev_firm.empty else pd.DataFrame()
@@ -1123,27 +1136,38 @@ def build_turkey_risk_summary(panel: pd.DataFrame, macro: pd.DataFrame) -> dict[
                 "Avg Resilience Index": round(float(us["resilience_index"].mean()), 2),
             },
         ])
-        pre_tms = bist[bist["tms29_regime"] == 0]
-        post_tms = bist[bist["tms29_regime"] == 1]
+        try_firms = bist[bist["ticker"].isin(TRY_FUNCTIONAL_BIST_TICKERS)]
+        fx_firms = bist[~bist["ticker"].isin(TRY_FUNCTIONAL_BIST_TICKERS)]
+        pre_try = try_firms[try_firms["quarter"] < config.TMS29_START_PERIOD]
+        post_try = try_firms[try_firms["quarter"] >= config.TMS29_START_PERIOD]
+        post_fx = fx_firms[fx_firms["quarter"] >= config.TMS29_START_PERIOD]
         out["tms29_split"] = pd.DataFrame([
             {
-                "Regime": "Pre-TMS 29 (2016Q1–2023Q3)",
-                "Obs": int(len(pre_tms)),
-                "EBITDA Margin (%)": round(float(pre_tms["ebitda_margin"].mean()), 2),
-                "ROIC (%)": round(float(pre_tms["roic"].mean()), 2),
-                "Net Debt/EBITDA (x)": round(float(pre_tms["net_debt_to_ebitda"].mean()), 2),
-                "Cash Ratio (x)": round(float(pre_tms["cash_ratio"].mean()), 2),
+                "Regime": "TRY-Func. Pre-TMS 29 (5 Firms, <=2023Q3)",
+                "Obs": int(len(pre_try)),
+                "EBITDA Margin (%)": round(float(pre_try["ebitda_margin"].mean()), 2),
+                "ROIC (%)": round(float(pre_try["roic"].mean()), 2),
+                "Net Debt/EBITDA (x)": round(float(pre_try["net_debt_to_ebitda"].mean()), 2),
+                "Cash Ratio (x)": round(float(pre_try["cash_ratio"].mean()), 2),
             },
             {
-                "Regime": "TMS 29 Regime (2023Q4–2026Q3)",
-                "Obs": int(len(post_tms)),
-                "EBITDA Margin (%)": round(float(post_tms["ebitda_margin"].mean()), 2),
-                "ROIC (%)": round(float(post_tms["roic"].mean()), 2),
-                "Net Debt/EBITDA (x)": round(float(post_tms["net_debt_to_ebitda"].mean()), 2),
-                "Cash Ratio (x)": round(float(post_tms["cash_ratio"].mean()), 2),
+                "Regime": "TRY-Func. TMS 29 Active (5 Firms, >=2023Q4)",
+                "Obs": int(len(post_try)),
+                "EBITDA Margin (%)": round(float(post_try["ebitda_margin"].mean()), 2),
+                "ROIC (%)": round(float(post_try["roic"].mean()), 2),
+                "Net Debt/EBITDA (x)": round(float(post_try["net_debt_to_ebitda"].mean()), 2),
+                "Cash Ratio (x)": round(float(post_try["cash_ratio"].mean()), 2),
+            },
+            {
+                "Regime": "FX-Func. TMS 29 Exempt (THYAO/PGSUS/EREGL, >=2023Q4)",
+                "Obs": int(len(post_fx)),
+                "EBITDA Margin (%)": round(float(post_fx["ebitda_margin"].mean()), 2),
+                "ROIC (%)": round(float(post_fx["roic"].mean()), 2),
+                "Net Debt/EBITDA (x)": round(float(post_fx["net_debt_to_ebitda"].mean()), 2),
+                "Cash Ratio (x)": round(float(post_fx["cash_ratio"].mean()), 2),
             },
         ])
-        out["bist_firms"] = (
+        bist_f = (
             bist.groupby(["ticker", "name", "sector"], as_index=False)[
                 ["ebitda_margin", "roic", "net_debt_to_ebitda", "cash_ratio", "export_share_est", "resilience_index"]
             ]
@@ -1151,4 +1175,6 @@ def build_turkey_risk_summary(panel: pd.DataFrame, macro: pd.DataFrame) -> dict[
             .round(2)
             .sort_values("resilience_index", ascending=False)
         )
+        bist_f["func_ccy"] = bist_f["ticker"].map(lambda tk: BIST_FUNCTIONAL_CURRENCY.get(str(tk), "TRY"))
+        out["bist_firms"] = bist_f
     return out

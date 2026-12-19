@@ -1,5 +1,5 @@
 """
-Automated Unit & Integration Test Suite for GeoFin Resilience Engine v3.1 Final (30 Tests)
+Automated Unit & Integration Test Suite for GeoFin Resilience Engine v3.2 Final (36 Tests)
 All tests run in disk-isolated mode (`save=False`) so running tests NEVER mutates live outputs.
 """
 
@@ -403,6 +403,130 @@ class TestGeoFinPlatformV31(unittest.TestCase):
         ):
             r = answer_geofin_query(q, panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"], quality=ws["quality"], bundle=ws["bundle"], lang=lang)
             self.assertIn(token, r["answer"])
+
+
+
+
+class TestGeoFinInstitutionalV32(unittest.TestCase):
+    def test_31_ias21_tms29_exempts_fx_functional_bist_firms(self):
+        from src.financial_metrics import TRY_FUNCTIONAL_BIST_TICKERS
+        rows = []
+        for tk in ("ASELS", "TUPRS", "THYAO", "PGSUS", "EREGL", "LMT"):
+            mkt = "US" if tk == "LMT" else "BIST"
+            for q in ("2023Q3", "2023Q4", "2024Q1", "2024Q2"):
+                rows.append({
+                    "ticker": tk, "name": tk, "market": mkt, "sector": "Defense",
+                    "quarter": q, "revenue_usd": 1000.0, "gross_profit_usd": 400.0,
+                    "operating_income_usd": 120.0, "depreciation_usd": 30.0, "net_income_usd": 80.0,
+                    "cash_usd": 200.0, "receivables_usd": 100.0, "inventories_usd": 100.0,
+                    "payables_usd": 80.0, "current_assets_usd": 500.0, "current_liabilities_usd": 250.0,
+                    "total_assets_usd": 2000.0, "total_liabilities_usd": 1000.0,
+                    "total_debt_usd": 400.0, "equity_usd": 1000.0, "retained_earnings_usd": 500.0,
+                    "export_share_est": 0.5, "resilience_gov_score": np.nan,
+                })
+        out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
+        post = out[out["quarter"] >= "2023Q4"]
+        for tk in ("ASELS", "TUPRS"):
+            self.assertIn(tk, TRY_FUNCTIONAL_BIST_TICKERS)
+            self.assertTrue((post[post["ticker"] == tk]["tms29_regime"] == 1).all())
+        for tk in ("THYAO", "PGSUS", "EREGL", "LMT"):
+            self.assertTrue((post[post["ticker"] == tk]["tms29_regime"] == 0).all())
+
+    def test_32_missing_debt_masks_roic_instead_of_zero_fill(self):
+        rows = [
+            {
+                "ticker": "MISSDEBT", "name": "Sparse Debt Co", "market": "US", "sector": "Industrials",
+                "quarter": q, "revenue_usd": 1000.0, "gross_profit_usd": 300.0,
+                "operating_income_usd": 100.0, "depreciation_usd": 40.0, "net_income_usd": 60.0,
+                "cash_usd": 450.0, "receivables_usd": 100.0, "inventories_usd": 100.0,
+                "payables_usd": 80.0, "current_assets_usd": 650.0, "current_liabilities_usd": 300.0,
+                "total_assets_usd": 2000.0, "total_liabilities_usd": 1500.0,
+                "total_debt_usd": np.nan, "equity_usd": 500.0, "retained_earnings_usd": 200.0,
+                "export_share_est": 0.4, "resilience_gov_score": 1.0,
+            }
+            for q in ("2024Q1", "2024Q2", "2024Q3", "2024Q4")
+        ]
+        out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
+        self.assertTrue(out["roic"].isna().all())
+        self.assertTrue(out["roic_q_ann"].isna().all())
+        self.assertTrue(out["net_debt_to_cap"].isna().all())
+
+    def test_33_twoway_fe_small_cluster_lofo_and_zero_overlap(self):
+        _, _, raw_panel = generate_demo_datasets(seed=19)
+        panel = compute_resilience_metrics(raw_panel, save=False)
+        res = run_panel_regressions(panel, save=False)
+        self.assertIn("M4_ROIC_TwoWay_FE", res)
+        self.assertTrue(res["M4_ROIC_TwoWay_FE"]["time_effects"])
+        fc = res["M4_ROIC_TwoWay_FE"]["robustness_firm_clustered"]
+        self.assertEqual(fc["df_cluster"], res["M4_ROIC_TwoWay_FE"]["n_firms"] - 1)
+        self.assertIn("stock_leverage_twoway", res["zero_overlap_checks"])
+        self.assertIn("quarterly_roic_twoway", res["zero_overlap_checks"])
+        self.assertIn("lag4_leverage_twoway", res["zero_overlap_checks"])
+        lofo = res["lofo_sensitivity"]["M4_ROIC_TwoWay_FE"]
+        self.assertEqual(lofo["n_firms_tested"], res["M4_ROIC_TwoWay_FE"]["n_firms"])
+
+    def test_34_strict_sig_filter_eliminates_severe_crisis_ebitda_paradox(self):
+        from app.analytics_engine import run_scenario_simulation
+        mock_bundle = {
+            "m3": {"gprt_z": 1.20, "gpra_z": 0.60, "brent_chg_10": 0.50, "gpr_x_lev": -0.10, "gpr_x_cash": -1.0, "gpr_x_export": -2.77},
+            "m4": {"gprt_z": 1.1, "gpra_z": 1.1, "brent_chg_10": -0.30, "gpr_x_lev": -0.78, "gpr_x_cash": 3.82},
+            "m4_twoway": {"gpr_x_lev": -0.86, "gpr_x_cash": -1.50},
+            "m5": {"gpr_x_gov": 0.16},
+            "sector_models": {},
+            "gpr_projection": {"w_gprt": 0.6249, "w_gpra": 0.4616, "r2": 0.9956},
+            "gov_score_stats": {"min": 0.0, "median": 1.30, "max": 9.59},
+            "meta": {
+                "M3": {"pvalues": {"gprt_z": 0.16, "gpra_z": 0.43, "brent_chg_10": 0.19, "gpr_x_lev": 0.71, "gpr_x_cash": 0.56, "gpr_x_export": 0.047}},
+                "M4": {"pvalues": {"brent_chg_10": 0.71, "gpr_x_lev": 0.015, "gpr_x_cash": 0.165}},
+                "M4_TW": {"pvalues": {"gpr_x_lev": 0.012, "gpr_x_cash": 0.749}},
+            },
+        }
+        res = run_scenario_simulation(
+            mock_bundle, dgprt=2.2, dgpra=2.5, oil_chg=55.0, usdtry_chg=30.0,
+            freight_chg=60.0, rate_shock_bps=500.0, export_demand_chg=-15.0, supply_delay_days=30.0,
+            base_ebitda=16.0, base_roic=12.5, net_debt_ebitda=2.0, cash_ratio=0.40, export_share=0.45,
+            sector_choice="All 16 Firms (Pooled M3)", strict_sig_filter=True,
+        )
+        self.assertLess(res["total_ebitda_delta"], 0.0)
+        self.assertAlmostEqual(res["roic_cash"], 0.0)
+        self.assertAlmostEqual(res["roic_oil"], 0.0)
+        self.assertLess(res["roic_lev"], 0.0)
+
+    def test_35_custom_layer2_assumptions_override_cleanly(self):
+        from app.analytics_engine import load_model_bundle, run_scenario_simulation
+        bundle = load_model_bundle(config.OUTPUTS_DIR / "model_coefficients.json")
+        r_low = run_scenario_simulation(
+            bundle, dgprt=1.0, dgpra=1.0, oil_chg=20.0, usdtry_chg=10.0, freight_chg=20.0,
+            rate_shock_bps=500.0, export_demand_chg=-10.0, supply_delay_days=30.0,
+            base_ebitda=16.0, base_roic=12.5, net_debt_ebitda=2.0, cash_ratio=0.40, export_share=0.50,
+            revenue_ttm_m=3600.0, current_liab_m=1000.0,
+            custom_ops_params={"floating_debt_share": 0.20, "nwc_cogs_factor": 0.25},
+        )
+        r_high = run_scenario_simulation(
+            bundle, dgprt=1.0, dgpra=1.0, oil_chg=20.0, usdtry_chg=10.0, freight_chg=20.0,
+            rate_shock_bps=500.0, export_demand_chg=-10.0, supply_delay_days=30.0,
+            base_ebitda=16.0, base_roic=12.5, net_debt_ebitda=2.0, cash_ratio=0.40, export_share=0.50,
+            revenue_ttm_m=3600.0, current_liab_m=1000.0,
+            custom_ops_params={"floating_debt_share": 0.80, "nwc_cogs_factor": 0.75},
+        )
+        self.assertAlmostEqual(r_high["wc_need_m"] / r_low["wc_need_m"], 3.0, places=4)
+        self.assertAlmostEqual(r_high["extra_interest_m"] / r_low["extra_interest_m"], 4.0, places=4)
+
+    def test_36_event_portfolio_robustness_and_ask_tms29(self):
+        from app.analytics_engine import load_workspace_data, compute_event_portfolio_robustness
+        from app.ask_geofin import answer_geofin_query
+        ws = load_workspace_data()
+        ep = compute_event_portfolio_robustness(ws["ev_firm"])
+        self.assertEqual(len(ep), 8)
+        self.assertTrue((ep["n_events"] == 6).all())
+        r_tms = answer_geofin_query(
+            "Hangi BIST şirketleri TMS 29'dan muaf?",
+            panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"],
+            quality=ws["quality"], bundle=ws["bundle"], lang="tr",
+        )
+        self.assertIn("THYAO", r_tms["answer"])
+        self.assertIn("PGSUS", r_tms["answer"])
+        self.assertIn("EREGL", r_tms["answer"])
 
 
 if __name__ == "__main__":

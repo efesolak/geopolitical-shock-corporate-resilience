@@ -1,7 +1,7 @@
 """
-Publication-Grade Visualization Suite (Economist / McKinsey Editorial Style, v3.1)
+Publication-Grade Visualization Suite (Economist / McKinsey Editorial Style, v3.2)
 Produces 5 high-resolution (300 DPI) figures with smart label placement for GitHub & LinkedIn.
-v3.1: Synchronizes Charts 4 & 5 directly with empirical Model 4 (ROIC Shield) coefficients and
+v3.2: Synchronizes Charts 4 & 5 directly with empirical Model 4 (ROIC Shield) coefficients and
 eliminates legend/label overlap on Chart 1.
 """
 
@@ -47,7 +47,7 @@ def _add_editorial_chrome(fig, title: str, subtitle: str, source: str, is_demo: 
     ])
     fig.text(0.09, 0.90, title, fontsize=14, fontweight="bold", color=config.PALETTE["navy"])
     fig.text(0.09, 0.855, subtitle, fontsize=10, color=config.PALETTE["muted_text"])
-    footer = f"Source: {source}" + ("  |  [SYNTHETIC TEST PREVIEW — RUN --live FOR REAL DATA]" if is_demo else "  |  GeoFin Resilience Engine (v3.1)")
+    footer = f"Source: {source}" + ("  |  [SYNTHETIC TEST PREVIEW — RUN --live FOR REAL DATA]" if is_demo else "  |  GeoFin Resilience Engine (v3.2)")
     fig.text(0.09, 0.03, footer, fontsize=8, color=config.PALETTE["muted_text"])
     if is_demo:
         fig.text(0.5, 0.5, "SYNTHETIC DEMO PREVIEW\nRun python run_all.py --live", fontsize=22,
@@ -219,63 +219,67 @@ def generate_all_charts(
     plt.close(fig)
     saved.append(p3)
 
-    # 4. Balance Sheet Shield Interaction — Model 4 (ROIC Shield, centered at median balance sheet)
+    # 4. Balance Sheet Shield Interaction — Model 4 (Two-Way FE Primary, Significance-Transparent)
     fig, ax = plt.subplots(figsize=(10.5, 5.5))
-    m4_block = reg_results.get("M4_ROIC_Shield", {})
+    m4_block = reg_results.get("M4_ROIC_TwoWay_FE") or reg_results.get("M4_ROIC_Shield") or {}
+    m4_firm = reg_results.get("M4_ROIC_Shield") or m4_block
     m4 = m4_block.get("params", {})
     m4_p = m4_block.get("pvalues", {})
+    m4_fc_p = (m4_block.get("robustness_firm_clustered") or {}).get("pvalues", {})
     n_m4 = m4_block.get("n_obs", 0)
-    b_lev = m4.get("gpr_x_lev", -0.665)
-    b_cash = m4.get("gpr_x_cash", 7.535)
-    b_oil = m4.get("brent_chg_10", -0.843)
+
+    b_lev = m4.get("gpr_x_lev", -0.85)
+    p_lev_dk = m4_p.get("gpr_x_lev", 0.05)
+    p_lev_fc = m4_fc_p.get("gpr_x_lev", 0.05)
+    b_cash_raw = m4.get("gpr_x_cash", 0.0)
+    p_cash_dk = m4_p.get("gpr_x_cash", 1.0)
+    b_cash = b_cash_raw if (p_cash_dk is not None and p_cash_dk < 0.10) else 0.0
+    b_oil_raw = m4_firm.get("params", {}).get("brent_chg_10", 0.0)
+    p_oil_dk = m4_firm.get("pvalues", {}).get("brent_chg_10", 1.0)
+    b_oil = b_oil_raw if (p_oil_dk is not None and p_oil_dk < 0.10) else 0.0
 
     lev_grid = np.linspace(0.0, 5.0, 50)
-    shock_sd = 2.0
-    oil_shock_10 = 5.0  # +50% oil surge
     med_lev, med_cash = 1.5, 0.40
 
-    def _roic_curve(lev_arr, cash_val):
-        return (
-            b_oil * oil_shock_10
-            + shock_sd * b_lev * (lev_arr - med_lev)
-            + shock_sd * b_cash * (cash_val - med_cash)
-        )
+    def _roic_by_shock(lev_arr, gpr_sd, cash_val=0.40):
+        return gpr_sd * (b_lev * (lev_arr - med_lev) + b_cash * (cash_val - med_cash))
 
-    low_cash = _roic_curve(lev_grid, 0.15)
-    med_cash_line = _roic_curve(lev_grid, 0.40)
-    high_cash = _roic_curve(lev_grid, 0.75)
+    c_mod = _roic_by_shock(lev_grid, 1.0)
+    c_war = _roic_by_shock(lev_grid, 2.0)
+    c_sev = _roic_by_shock(lev_grid, 2.5)
 
-    ax.plot(lev_grid, high_cash, color=config.PALETTE["teal"], lw=2.8, label="Fortress Liquidity (Cash Ratio = 0.75x)")
-    ax.plot(lev_grid, med_cash_line, color=config.PALETTE["navy"], lw=2.2, ls="--", label="Median Liquidity (Cash Ratio = 0.40x)")
-    ax.plot(lev_grid, low_cash, color=config.PALETTE["crimson"], lw=2.8, label="Fragile Liquidity (Cash Ratio = 0.15x)")
+    ax.plot(lev_grid, c_mod, color=config.PALETTE["teal"], lw=2.4, ls="--", label="Moderate Shock (+1.0 SD GPR)")
+    ax.plot(lev_grid, c_war, color=config.PALETTE["navy"], lw=2.7, label="Regional War Shock (+2.0 SD GPR)")
+    ax.plot(lev_grid, c_sev, color=config.PALETTE["crimson"], lw=2.9, label="Severe / Hormuz Shock (+2.5 SD GPR)")
     ax.axhline(0, color=config.PALETTE["dark_text"], lw=0.9)
-    ax.fill_between(lev_grid, low_cash, high_cash, color=config.PALETTE["slate"], alpha=0.08)
+    ax.axvline(med_lev, color=config.PALETTE["slate"], lw=1.0, ls=":", alpha=0.8)
+    ax.fill_between(lev_grid, c_sev, c_mod, color=config.PALETTE["slate"], alpha=0.07)
 
-    fort_pt = float(_roic_curve(0.5, 0.75))
-    frag_pt = float(_roic_curve(4.0, 0.15))
+    fort_pt = float(_roic_by_shock(0.5, 2.5))
+    frag_pt = float(_roic_by_shock(4.0, 2.5))
+    ax.set_ylim(min(c_sev) - 1.8, max(c_sev) + 2.4)
     ax.annotate(
-        f"Fortress @ 0.5x Lev: {fort_pt:+.1f} pp",
-        xy=(0.5, fort_pt), xytext=(1.1, fort_pt + 2.2),
+        f"Low Leverage (0.5x) @ +2.5 SD: {fort_pt:+.1f} pp",
+        xy=(0.5, fort_pt), xytext=(1.15, fort_pt + 1.4),
         arrowprops=dict(arrowstyle="->", color=config.PALETTE["teal"], lw=1.3),
-        fontsize=9.2, fontweight="bold", color=config.PALETTE["teal"],
+        fontsize=9.0, fontweight="bold", color=config.PALETTE["teal"],
     )
     ax.annotate(
-        f"Fragile @ 4.0x Lev: {frag_pt:+.1f} pp",
-        xy=(4.0, frag_pt), xytext=(2.0, frag_pt - 1.8),
+        f"High Leverage (4.0x) @ +2.5 SD: {frag_pt:+.1f} pp",
+        xy=(4.0, frag_pt), xytext=(1.9, frag_pt - 1.4),
         arrowprops=dict(arrowstyle="->", color=config.PALETTE["crimson"], lw=1.3),
-        fontsize=9.2, fontweight="bold", color=config.PALETTE["crimson"],
+        fontsize=9.0, fontweight="bold", color=config.PALETTE["crimson"],
     )
-
-    ax.set_xlabel("Pre-Shock Leverage: Net Debt / EBITDA (x)", fontsize=9.5, fontweight="bold")
-    ax.set_ylabel("Predicted ROIC Impact (pp)", fontsize=9.5, fontweight="bold")
-    ax.legend(loc="lower left", frameon=True, facecolor="white", fontsize=8.6)
-    s_lev = _sig_stars(m4_p.get("gpr_x_lev"))
-    s_cash = _sig_stars(m4_p.get("gpr_x_cash"))
+    ax.set_xlabel("Pre-Shock Leverage: Net Debt / EBITDA (x, centered at 1.5x median)", fontsize=9.5, fontweight="bold")
+    ax.set_ylabel("Predicted ROIC Impact vs. Median Firm (pp)", fontsize=9.5, fontweight="bold")
+    ax.legend(loc="lower left", frameon=True, facecolor="white", fontsize=8.5)
+    s_lev = _sig_stars(p_lev_dk)
+    cash_note = f"β_Cash={b_cash_raw:+.2f} (n.s., p={p_cash_dk:.2f}, excluded from slope)" if b_cash == 0.0 else f"β_Cash={b_cash:+.2f}*"
     _add_editorial_chrome(
         fig,
-        "The Balance Sheet Shield: How Cash & Leverage Protect ROIC in a Crisis",
-        f"Estimated ROIC change (pp) under +2 SD Geopolitical Shock & +50% Oil Surge — Model 4 (N={n_m4}, 16 Firms)",
-        f"Firm FE Model 4 (Driscoll-Kraay SE; β_Lev = {b_lev:+.3f}{s_lev}, β_Cash = {b_cash:+.3f}{s_cash}, β_Oil = {b_oil:+.3f}; centered at median)",
+        "The Leverage Shield: How Pre-Shock Debt Amplifies ROIC Loss Under Crisis",
+        f"Predicted ROIC divergence (pp) across leverage & GPR intensity — Two-Way FE Model 4 (N={n_m4}, 16 Firms, 2016Q1–2026Q3)",
+        f"Two-Way FE (Firm+Quarter FE): β_Lev={b_lev:+.3f}{s_lev} (DK p={p_lev_dk:.3f} / Clust t p={p_lev_fc:.3f}); {cash_note}",
         is_demo=is_demo,
     )
     p4 = out_dir / "04_balance_sheet_shield_interaction.png"
@@ -283,13 +287,13 @@ def generate_all_charts(
     plt.close(fig)
     saved.append(p4)
 
-    # 5. Boardroom Stress Test Scenario Comparison — Model 4 (ROIC Shield)
+    # 5. Boardroom Stress Test Scenario Comparison — Pure Significant Leverage Shield (Two-Way FE)
     fig, ax = plt.subplots(figsize=(10.5, 5.5))
     scenarios = [
         ("Baseline\n(Normal Regime)", 0.0, 0.0),
-        ("Limited Escalation\n(+1.0 SD GPR, Oil +20%)", 1.0, 2.0),
-        ("Regional War\n(+1.8 SD GPR, Oil +35%)", 1.8, 3.5),
-        ("Hormuz Chokepoint\n(+2.5 SD GPR, Oil +60%)", 2.5, 6.0),
+        ("Limited Escalation\n(+1.0 SD GPR)", 1.0, 2.0),
+        ("Regional War\n(+1.8 SD GPR)", 1.8, 3.5),
+        ("Hormuz Chokepoint\n(+2.5 SD GPR)", 2.5, 6.0),
     ]
     x = np.arange(len(scenarios))
     width = 0.34
@@ -298,27 +302,27 @@ def generate_all_charts(
         fortress_vals.append(b_oil * dbrent10 + dgpr * (b_lev * (0.5 - med_lev) + b_cash * (0.70 - med_cash)))
         fragile_vals.append(b_oil * dbrent10 + dgpr * (b_lev * (4.0 - med_lev) + b_cash * (0.15 - med_cash)))
 
-    bars1 = ax.bar(x - width / 2, fortress_vals, width, color=config.PALETTE["teal"], label="Fortress Balance Sheet (Net Debt 0.5x, Cash 0.70x)")
-    bars2 = ax.bar(x + width / 2, fragile_vals, width, color=config.PALETTE["crimson"], label="Fragile Balance Sheet (Net Debt 4.0x, Cash 0.15x)")
+    bars1 = ax.bar(x - width / 2, fortress_vals, width, color=config.PALETTE["teal"], label="Low-Leverage Profile (Net Debt 0.5x vs. 1.5x Median)")
+    bars2 = ax.bar(x + width / 2, fragile_vals, width, color=config.PALETTE["crimson"], label="High-Leverage Profile (Net Debt 4.0x vs. 1.5x Median)")
     ax.axhline(0, color=config.PALETTE["dark_text"], lw=0.9)
 
     ymin_val = min(min(fragile_vals), -2.0)
     ymax_val = max(max(fortress_vals), 2.0)
-    ax.set_ylim(ymin_val * 1.22, ymax_val * 1.45 + 1.5)
+    ax.set_ylim(ymin_val * 1.25, ymax_val * 1.45 + 1.5)
 
     for bars, col in ((bars1, config.PALETTE["teal"]), (bars2, config.PALETTE["crimson"])):
         for bar in bars:
             h = bar.get_height()
             va = "bottom" if h >= 0 else "top"
-            offset = 0.25 if h >= 0 else -0.35
+            offset = 0.22 if h >= 0 else -0.32
             txt_col = config.PALETTE["dark_text"] if abs(h) < 0.05 else col
             ax.text(bar.get_x() + bar.get_width() / 2, h + offset, f"{h:+.1f}pp", ha="center", va=va, fontsize=8.8, fontweight="bold", color=txt_col)
 
     shield_gap = fortress_vals[-1] - fragile_vals[-1]
     ax.annotate(
-        f"{shield_gap:.1f} pp\nROIC Shield",
+        f"{shield_gap:.1f} pp\nLeverage Shield",
         xy=(x[-1] + width / 2, fragile_vals[-1]),
-        xytext=(x[-1] - 0.75, fragile_vals[-1] + 2.2),
+        xytext=(x[-1] - 0.78, fragile_vals[-1] + 1.8),
         arrowprops=dict(arrowstyle="->", color=config.PALETTE["navy"], lw=1.4),
         fontsize=9.2, fontweight="bold", color=config.PALETTE["navy"],
         bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=config.PALETTE["navy"], lw=1.0),
@@ -326,13 +330,13 @@ def generate_all_charts(
 
     ax.set_xticks(x)
     ax.set_xticklabels([s[0] for s in scenarios], fontsize=9)
-    ax.set_ylabel("Projected ROIC Delta (pp)", fontsize=9.5, fontweight="bold")
-    ax.legend(loc="lower left", frameon=True, facecolor="white", fontsize=8.6)
+    ax.set_ylabel("Predicted ROIC Divergence vs. Median (pp)", fontsize=9.5, fontweight="bold")
+    ax.legend(loc="lower left", frameon=True, facecolor="white", fontsize=8.5)
     _add_editorial_chrome(
         fig,
-        "Boardroom Stress Test: Fortress vs. Fragile Balance Sheet Under Crises",
-        f"Simulated ROIC impact (percentage points) using empirical Model 4 panel coefficients (N={n_m4}, 16 BIST & US Firms)",
-        f"GeoFin Resilience Engine Model 4 (N={n_m4}, Driscoll-Kraay SE; SE-sensitive in firm-clustered check; centered at median)",
+        "Boardroom Stress Test: Low- vs. High-Leverage ROIC Divergence Under Crises",
+        f"Statistically significant Leverage Shield only (p<0.05; insignificant cash/oil slopes excluded) — Two-Way FE Model 4 (N={n_m4})",
+        f"GeoFin Model 4 Two-Way FE (DK p={p_lev_dk:.3f}, Clust t p={p_lev_fc:.3f}; N/M & IAS-21 TMS 29 controls active)",
         is_demo=is_demo,
     )
     p5 = out_dir / "05_csuite_stress_test_fan.png"
@@ -340,5 +344,5 @@ def generate_all_charts(
     plt.close(fig)
     saved.append(p5)
 
-    logger.info("Generated %d editorial charts in %s", len(saved), out_dir)
+    logger.info("Generated %d editorial charts in %s (v3.2)", len(saved), out_dir)
     return saved

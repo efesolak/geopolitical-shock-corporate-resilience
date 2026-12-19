@@ -1,49 +1,67 @@
-# Panel Fixed Effects Econometric Results (v3.1 — Strict 4Q TTM & N/M Leverage Guard, Completed Quarters <= 2026Q3)
+# Panel Fixed Effects Econometric Results (v3.2 Final — IAS-21 TMS 29, Clean IC, N/M Guard, <= 2026Q3)
 
-*Estimation Method: Firm Fixed Effects | Standard Errors: Driscoll–Kraay (Bartlett kernel, bw = floor(T^(1/3)))*
+*Estimation: Firm FE & Two-Way (Firm + Quarter) FE | SE: Driscoll–Kraay (Bartlett, bw=floor(T^(1/3))) & Small-Cluster Firm-Clustered t(df=G-1)*
 *Empirical GPR Projection: `gpr_z = 0.6249*gprt_z + 0.4616*gpra_z` (R² = 0.9956)*
+*TMS 29 Control: Applied strictly to TRY-functional BIST firms (ASELS, OTKAR, TUPRS, PETKM, FROTO >= 2023Q4); USD/EUR-functional THYAO, PGSUS, EREGL exempt under IAS 21.*
 *Significance levels: *** p<0.01, ** p<0.05, * p<0.10*
 
-| Variable | (1) Baseline EBITDA | (2) Threats vs Acts | (3) Balance Sheet Shield | (4) ROIC Shield | (5) US 10-K Gov NLP |
-|---|---:|---:|---:|---:|---:|
-| **Global GPR (Z-Score)** | +0.709 (0.441) | — | — | — | — |
-| **GPR Threats — GPRT (Z-Score)** | — | +1.550*** (0.432) | +1.198 (0.856) | +1.116 (1.466) | +0.006 (1.108) |
-| **GPR Acts — GPRA (Z-Score)** | — | -0.409 (0.633) | +0.567 (0.714) | +1.108 (1.683) | -0.555 (1.210) |
-| **Turkey GPR × BIST Firm** | — | -1.851** (0.721) | — | — | — |
-| **Net Debt / EBITDA (t-1)** | — | — | -0.714*** (0.168) | -1.982*** (0.258) | -1.296*** (0.288) |
-| **Cash Ratio (t-1)** | — | — | -1.274 (3.226) | +9.762 (6.408) | -9.256 (5.874) |
-| **GPR × Net Debt/EBITDA (t-1)** | — | — | -0.098 (0.264) | -0.788** (0.322) | — |
-| **GPR × Cash Ratio (t-1)** | — | — | -1.003 (1.721) | +3.820 (2.746) | — |
-| **GPR × FX/Export Revenue Share** | — | — | -2.773** (1.397) | — | — |
-| **GPR × 10-K Risk-Governance NLP (US)** | — | — | — | — | +0.166 (0.346) |
-| **Brent Oil QoQ Surge (+10%)** | +0.068 (0.193) | -0.112 (0.208) | +0.507 (0.389) | -0.296 (0.797) | +0.266 (0.593) |
-| **VIX Volatility (Z-Score)** | -1.510*** (0.496) | -1.865*** (0.580) | — | — | — |
-| **TMS 29 Inflation Acct. Control** | -7.811*** (1.624) | -7.655*** (1.688) | -4.352*** (1.416) | -25.659*** (5.614) | — |
-| **Firm Fixed Effects** | Yes | Yes | Yes | Yes | Yes |
-| **Covariance Estimator** | Driscoll-Kraay (Bartlett) | Driscoll-Kraay (Bartlett) | Driscoll-Kraay (Bartlett) | Driscoll-Kraay (Bartlett) | Driscoll-Kraay (Bartlett) |
-| **Observations (Firm-Quarters)** | 678 | 678 | 565 | 564 | 235 |
-| **Firms** | 16 | 16 | 16 | 16 | 8 |
-| **Within R²** | 0.072 | 0.094 | 0.065 | 0.126 | 0.133 |
+| Variable | (1) Baseline EBITDA | (2) Threats vs Acts | (3) Balance Sheet (EBITDA) | (4a) ROIC (Firm FE) | (4b) ROIC (Two-Way FE) | (5) US 10-K Gov NLP |
+|---|---:|---:|---:|---:|---:|---:|
+| **Global GPR (Z-Score)** | +0.333 (0.487) | — | — | — | — | — |
+| **GPR Threats — GPRT (Z-Score)** | — | +1.591*** (0.421) | +1.828** (0.765) | +2.661** (1.344) | — | +0.459 (0.989) |
+| **GPR Acts — GPRA (Z-Score)** | — | -0.902 (0.594) | +0.268 (0.645) | +0.233 (1.453) | — | -1.191 (0.960) |
+| **Turkey GPR × BIST Firm** | — | -1.738** (0.741) | — | — | — | — |
+| **Net Debt / EBITDA (t-1)** | — | — | -0.713*** (0.172) | -2.064*** (0.367) | -2.426*** (0.476) | -1.822*** (0.300) |
+| **Cash Ratio (t-1)** | — | — | -0.776 (3.134) | +12.575** (5.326) | +14.972** (6.337) | -7.478 (5.303) |
+| **GPR × Net Debt/EBITDA (t-1)** | — | — | -0.060 (0.281) | -0.566 (0.382) | -0.874** (0.361) | — |
+| **GPR × Cash Ratio (t-1)** | — | — | -1.646 (1.658) | -0.367 (3.576) | -2.324 (4.339) | — |
+| **GPR × FX/Export Revenue Share** | — | — | -3.852*** (1.426) | — | — | — |
+| **GPR × 10-K Risk-Governance NLP (US)** | — | — | — | — | — | +0.150 (0.323) |
+| **Brent Oil QoQ Surge (+10%)** | +0.139 (0.203) | -0.065 (0.201) | +0.513 (0.378) | -0.392 (0.763) | — | +0.211 (0.441) |
+| **VIX Volatility (Z-Score)** | -1.406** (0.548) | -1.843*** (0.617) | — | — | — | — |
+| **TMS 29 Control (TRY-Func. BIST)** | -8.521*** (1.507) | -8.152*** (1.661) | -3.034** (1.353) | -35.188*** (7.988) | -29.901*** (6.952) | — |
+| **Firm Fixed Effects** | Yes | Yes | Yes | Yes | Yes | Yes |
+| **Quarter Fixed Effects** | No | No | No | No | Yes | No |
+| **Observations (Firm-Quarters)** | 678 | 678 | 565 | 560 | 560 | 231 |
+| **Firms** | 16 | 16 | 16 | 16 | 16 | 8 |
+| **Within R²** | 0.063 | 0.087 | 0.056 | 0.159 | 0.135 | 0.244 |
 
-## Covariance Sensitivity Check — Model 4 (ROIC Shield) & Model 5 (Experimental US Governance)
+## Covariance Sensitivity Check — M4 (Firm FE vs. Two-Way FE) & M5 (Experimental)
 
-| Model & Regressor | Coefficient | Driscoll–Kraay SE (p-val) | Firm-Clustered SE (p-val) |
+| Model & Regressor | Coef | Driscoll–Kraay SE (p-val) | Firm-Clustered SE (Small-Cluster t p-val) |
 |---|---:|---:|---:|
-| **M4: Net Debt / EBITDA (t-1)** | -1.982 | 0.258 (p=0.000***) | 0.735 (p=0.007***) |
-| **M4: Cash Ratio (t-1)** | +9.762 | 6.408 (p=0.128) | 11.667 (p=0.403) |
-| **M4: GPR × Net Debt/EBITDA (t-1)** | -0.788 | 0.322 (p=0.015**) | 0.272 (p=0.004***) |
-| **M4: GPR × Cash Ratio (t-1)** | +3.820 | 2.746 (p=0.165) | 3.279 (p=0.244) |
-| **M4: Brent Oil QoQ Surge (+10%)** | -0.296 | 0.797 (p=0.711) | 0.838 (p=0.724) |
-| **M4: TMS 29 Inflation Acct. Control** | -25.659 | 5.614 (p=0.000***) | 9.507 (p=0.007***) |
-| **M5 (Experimental): GPR × 10-K Governance** | +0.166 | 0.346 (p=0.632) | 0.591 (p=0.779) |
+| **M4 Two-Way FE: Net Debt / EBITDA (t-1)** | -2.426 | 0.476 (p=0.000***) | 0.957 (p=0.023**, df=15) |
+| **M4 Two-Way FE: GPR × Net Debt/EBITDA (t-1)** | -0.874 | 0.361 (p=0.016**) | 0.354 (p=0.026**, df=15) |
+| **M4 Two-Way FE: GPR × Cash Ratio (t-1)** | -2.324 | 4.339 (p=0.593) | 3.201 (p=0.479, df=15) |
+| **M4 Two-Way FE: TMS 29 (TRY-Functional BIST)** | -29.901 | 6.952 (p=0.000***) | 10.922 (p=0.015**, df=15) |
+| **M4 Firm FE: Net Debt / EBITDA (t-1)** | -2.064 | 0.367 (p=0.000***) | 0.737 (p=0.013**, df=15) |
+| **M4 Firm FE: GPR × Net Debt/EBITDA (t-1)** | -0.566 | 0.382 (p=0.139) | 0.330 (p=0.107, df=15) |
+| **M4 Firm FE: GPR × Cash Ratio (t-1)** | -0.367 | 3.576 (p=0.918) | 3.176 (p=0.909, df=15) |
+| **M4 Firm FE: TMS 29 (TRY-Functional BIST)** | -35.188 | 7.988 (p=0.000***) | 11.310 (p=0.007***, df=15) |
+| **M5 (Experimental): GPR × 10-K Governance** | +0.150 | 0.323 (p=0.643) | 0.584 (p=0.805, df=7) |
 
-## Subsample Robustness Checks — Sample Coverage Sensitivity (M4 ROIC & M3 EBITDA)
+## Subsample Robustness Checks — Sample Coverage Sensitivity
 
-| Specification | Sample | N (Firms) | GPR × Leverage (DK p / Clust p) | GPR × Cash (DK p / Clust p) | Within R² |
+| Specification | Sample | N (Firms) | GPR × Leverage (DK p / Clust t p) | GPR × Cash (DK p / Clust t p) | Within R² |
 |---|---|---:|---:|---:|---:|
-| **M4 (ROIC)** | Full Sample | 564 (16) | -0.788 (0.015 / 0.004) | +3.820 (0.165 / 0.244) | 0.126 |
-| **M4 (ROIC)** | Excl. Ford (Sparse 25.6% Debt Tag) | 556 (15) | -0.746 (0.032 / 0.013) | +3.973 (0.146 / 0.228) | 0.133 |
-| **M4 (ROIC)** | High-Coverage Balanced (14 Firms) | 519 (14) | -0.736 (0.038 / 0.018) | +4.308 (0.112 / 0.211) | 0.130 |
-| **M3 (EBITDA)** | Full Sample | 565 (16) | -0.098 (0.709 / 0.409) | -1.003 (0.560 / 0.573) | 0.065 |
-| **M3 (EBITDA)** | Excl. Ford (Sparse 25.6% Debt Tag) | 557 (15) | -0.090 (0.721 / 0.463) | -0.950 (0.578 / 0.595) | 0.069 |
-| **M3 (EBITDA)** | High-Coverage Balanced (14 Firms) | 520 (14) | -0.066 (0.801 / 0.587) | -0.724 (0.677 / 0.708) | 0.072 |
+| **M4 (Two-Way FE)** | Full Sample | 560 (16) | -0.874 (0.016 / 0.026) | -2.324 (0.593 / 0.479) | 0.135 |
+| **M4 (Two-Way FE)** | Excl. Ford (Sparse 25.6% Debt Tag) | 556 (15) | -0.884 (0.016 / 0.027) | -2.323 (0.594 / 0.482) | 0.135 |
+| **M4 (Two-Way FE)** | High-Coverage Balanced (14 Firms) | 519 (14) | -0.902 (0.014 / 0.034) | -2.416 (0.584 / 0.508) | 0.132 |
+| **M4 (Firm FE)** | Full Sample | 560 (16) | -0.566 (0.139 / 0.107) | -0.367 (0.918 / 0.909) | 0.159 |
+| **M4 (Firm FE)** | Excl. Ford (Sparse 25.6% Debt Tag) | 556 (15) | -0.565 (0.143 / 0.112) | -0.365 (0.919 / 0.910) | 0.159 |
+| **M4 (Firm FE)** | High-Coverage Balanced (14 Firms) | 519 (14) | -0.559 (0.151 / 0.125) | -0.166 (0.963 / 0.961) | 0.156 |
+| **M3 (EBITDA)** | Full Sample | 565 (16) | -0.060 (0.830 / 0.678) | -1.646 (0.321 / 0.441) | 0.056 |
+| **M3 (EBITDA)** | Excl. Ford (Sparse 25.6% Debt Tag) | 557 (15) | -0.053 (0.842 / 0.720) | -1.544 (0.351 / 0.470) | 0.062 |
+| **M3 (EBITDA)** | High-Coverage Balanced (14 Firms) | 520 (14) | -0.030 (0.912 / 0.837) | -1.207 (0.478 / 0.593) | 0.066 |
+
+## Structural & Zero-Overlap Robustness Checks (Addressing TTM Overlap & Single-Firm Influence)
+
+| Diagnostic Test | N (Firms) | Target Interaction Coef | DK p-val | Small-Cluster t p-val | Within R² |
+|---|---:|---:|---:|---:|---:|
+| **Pure Stock Leverage (Net Debt/Cap, Two-Way FE)** | 602 (16) | -10.327 | 0.057 | 0.089 | 0.165 |
+| **Standalone Quarterly ROIC (Zero TTM Overlap, Two-Way FE)** | 560 (16) | -0.887 | 0.041 | 0.192 | 0.092 |
+| **4-Quarter Lagged Leverage (t-4, Zero Overlap, Two-Way FE)** | 518 (16) | -0.307 | 0.238 | 0.280 | 0.096 |
+| **Leave-One-Firm-Out (M4 Two-Way FE, 16 runs)** | Range [-1.047, -0.555] | All < 0: True | DK p<0.05: 13/16 (worst RTX=0.216) | Clust p<0.05: 11/16 | — |
+| **Leave-One-Firm-Out (M4 Firm FE, 16 runs)** | Range [-0.858, -0.368] | All < 0: True | DK p<0.05: 1/16 (worst RTX=0.383) | Clust p<0.05: 2/16 | — |
+
+*Methodological Limitations Disclosure: (1) Sample of 16 surviving large-cap BIST/US peers entails survivorship bias (estimated distress represents a lower bound); (2) 4Q TTM ROIC(t) and lag-1 Net Debt/EBITDA(t-1) share 3 overlapping quarters—hence pure stock leverage, standalone quarterly ROIC, and lag-4 diagnostics are reported side-by-side above; (3) Event study estimation windows [-250, -30] for 2023Q4 Middle East and 2024Q1 Red Sea shocks partially overlap, and firm-level CARs are cross-checked with event-date portfolio collapsing (n=6).*
