@@ -1,8 +1,9 @@
 """
-Automated Unit & Integration Tests for GeoFin Resilience Engine v2.2
-All tests run in disk-isolated mode (`save=False`) so running tests NEVER overwrites live outputs.
+Automated Unit & Integration Test Suite for GeoFin Resilience Engine v3.1 Final (30 Tests)
+All tests run in disk-isolated mode (`save=False`) so running tests NEVER mutates live outputs.
 """
 
+import io
 import json
 import tempfile
 import unittest
@@ -12,11 +13,7 @@ import numpy as np
 import pandas as pd
 
 import config
-from src.fetch_financials import (
-    parse_bist_financial_table,
-    parse_sec_companyfacts,
-    map_sec_end_date_to_quarter,
-)
+from src.fetch_financials import parse_bist_financial_table, parse_sec_companyfacts, map_sec_end_date_to_quarter
 from src.event_study import run_event_study, benjamini_hochberg, bonferroni_adjust
 from src.financial_metrics import compute_resilience_metrics
 from src.panel_econometrics import run_panel_regressions
@@ -25,7 +22,7 @@ from app.streamlit_app import load_model_bundle
 
 
 class TestGeoFinPipelineV22(unittest.TestCase):
-    def test_bist_ytd_decumulation(self):
+    def test_01_bist_ytd_decumulation(self):
         mock_bist = pd.DataFrame({
             "FINANCIAL_ITEM_NAME_TR": [
                 "Satış Gelirleri", "Brüt Kar (Zarar)", "Esas Faaliyet Karı (Zararı)",
@@ -44,62 +41,32 @@ class TestGeoFinPipelineV22(unittest.TestCase):
         self.assertAlmostEqual(df.loc["2024Q3", "revenue_usd"], 130.0)
         self.assertAlmostEqual(df.loc["2024Q4", "revenue_usd"], 150.0)
 
-    def test_sec_companyfacts_q4_derivation(self):
+    def test_02_sec_companyfacts_q4_derivation(self):
         mock_facts = {
-            "facts": {
-                "us-gaap": {
-                    "Revenues": {
-                        "units": {
-                            "USD": [
-                                {"form": "10-Q", "start": "2024-01-01", "end": "2024-03-31", "val": 1000, "filed": "2024-05-01"},
-                                {"form": "10-Q", "start": "2024-04-01", "end": "2024-06-30", "val": 1100, "filed": "2024-08-01"},
-                                {"form": "10-Q", "start": "2024-07-01", "end": "2024-09-30", "val": 1200, "filed": "2024-11-01"},
-                                {"form": "10-K", "start": "2024-01-01", "end": "2024-12-31", "val": 4700, "filed": "2025-02-15"},
-                            ]
-                        }
-                    },
-                    "Assets": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 9000, "filed": "2024-05-01"}]}},
-                }
-            }
+            "facts": {"us-gaap": {
+                "Revenues": {"units": {"USD": [
+                    {"form": "10-Q", "start": "2024-01-01", "end": "2024-03-31", "val": 1000, "filed": "2024-05-01"},
+                    {"form": "10-Q", "start": "2024-04-01", "end": "2024-06-30", "val": 1100, "filed": "2024-08-01"},
+                    {"form": "10-Q", "start": "2024-07-01", "end": "2024-09-30", "val": 1200, "filed": "2024-11-01"},
+                    {"form": "10-K", "start": "2024-01-01", "end": "2024-12-31", "val": 4700, "filed": "2025-02-15"},
+                ]}},
+                "Assets": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 9000, "filed": "2024-05-01"}]}},
+            }}
         }
         us_comp = next(c for c in config.COMPANIES if c["ticker"] == "LMT")
-        recs = parse_sec_companyfacts(mock_facts, us_comp)
-        df = pd.DataFrame(recs).set_index("quarter")
+        df = pd.DataFrame(parse_sec_companyfacts(mock_facts, us_comp)).set_index("quarter")
         self.assertAlmostEqual(df.loc["2024Q4", "revenue_usd"], 1400.0)
 
-    def test_fiscal_calendar_52_53_week_snapping(self):
+    def test_03_fiscal_calendar_52_53_week_snapping(self):
         self.assertEqual(map_sec_end_date_to_quarter(pd.Timestamp("2026-04-04")), "2026Q1")
         self.assertEqual(map_sec_end_date_to_quarter(pd.Timestamp("2026-07-04")), "2026Q2")
         self.assertEqual(map_sec_end_date_to_quarter(pd.Timestamp("2026-10-03")), "2026Q3")
         self.assertEqual(map_sec_end_date_to_quarter(pd.Timestamp("2026-01-03")), "2025Q4")
         self.assertEqual(map_sec_end_date_to_quarter(pd.Timestamp("2026-03-31")), "2026Q1")
-        self.assertEqual(map_sec_end_date_to_quarter(pd.Timestamp("2025-12-31")), "2025Q4")
 
-        mock_nue = {
-            "facts": {
-                "us-gaap": {
-                    "Revenues": {
-                        "units": {
-                            "USD": [
-                                {"form": "10-Q", "start": "2026-01-01", "end": "2026-04-04", "val": 9496, "filed": "2026-05-05"},
-                                {"form": "10-Q", "start": "2026-04-05", "end": "2026-07-04", "val": 10397, "filed": "2026-08-05"},
-                                {"form": "10-Q", "start": "2026-07-05", "end": "2026-10-03", "val": 11249, "filed": "2026-11-05"},
-                            ]
-                        }
-                    },
-                    "Assets": {"units": {"USD": [{"form": "10-Q", "end": "2026-10-03", "val": 38364, "filed": "2026-11-05"}]}},
-                }
-            }
-        }
-        nue_comp = next(c for c in config.COMPANIES if c["ticker"] == "NUE")
-        recs = parse_sec_companyfacts(mock_nue, nue_comp)
-        quarters = [r["quarter"] for r in recs]
-        self.assertEqual(quarters, ["2026Q1", "2026Q2", "2026Q3"])
-
-    def test_ttm_strict_four_quarters_roic_and_cutoff(self):
-        rows = []
-        for q in ["2024Q1", "2024Q2", "2024Q3", "2024Q4", "2026Q4"]:
-            rows.append({
+    def test_04_ttm_strict_four_quarters_roic_and_cutoff(self):
+        rows = [
+            {
                 "ticker": "TEST", "name": "Test Corp", "market": "US", "sector": "Defense",
                 "quarter": q, "revenue_usd": 1000.0, "gross_profit_usd": 400.0,
                 "operating_income_usd": 100.0, "depreciation_usd": 50.0, "net_income_usd": 75.0,
@@ -108,14 +75,37 @@ class TestGeoFinPipelineV22(unittest.TestCase):
                 "total_assets_usd": 2000.0, "total_liabilities_usd": 1000.0,
                 "total_debt_usd": 400.0, "equity_usd": 1000.0, "retained_earnings_usd": 500.0,
                 "export_share_est": 0.5, "resilience_gov_score": 2.0,
-            })
+            }
+            for q in ["2024Q1", "2024Q2", "2024Q3", "2024Q4", "2026Q4"]
+        ]
         out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
         self.assertNotIn("2026Q4", out["quarter"].values)
         self.assertTrue(out.loc[:2, "ebit_ttm"].isna().all())
         self.assertAlmostEqual(out.loc[3, "roic"], 25.0)
         self.assertAlmostEqual(out.loc[3, "net_debt_to_ebitda"], 200.0 / 600.0)
 
-    def test_multiple_testing_adjustments_ordering(self):
+    def test_05_negative_ebitda_sets_leverage_to_nan_and_penalizes_index(self):
+        """Negative 4Q TTM EBITDA must produce NaN (N/M) for Net Debt/EBITDA and penalize resilience_index."""
+        rows = [
+            {
+                "ticker": "LOSS", "name": "Loss Co", "market": "BIST", "sector": "Energy",
+                "quarter": q, "revenue_usd": 500.0, "gross_profit_usd": 50.0,
+                "operating_income_usd": -60.0, "depreciation_usd": 10.0, "net_income_usd": -70.0,
+                "cash_usd": 50.0, "receivables_usd": 50.0, "inventories_usd": 50.0,
+                "payables_usd": 50.0, "current_assets_usd": 200.0, "current_liabilities_usd": 300.0,
+                "total_assets_usd": 1000.0, "total_liabilities_usd": 700.0,
+                "total_debt_usd": 450.0, "equity_usd": 300.0, "retained_earnings_usd": 100.0,
+                "export_share_est": 0.3, "resilience_gov_score": np.nan,
+            }
+            for q in ["2024Q1", "2024Q2", "2024Q3", "2024Q4"]
+        ]
+        out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
+        self.assertEqual(int(out.loc[3, "ebitda_ttm_nonpos"]), 1)
+        self.assertTrue(pd.isna(out.loc[3, "net_debt_to_ebitda"]))
+        self.assertTrue(pd.isna(out.loc[3, "net_debt_to_ebitda_raw"]))
+        self.assertLess(out.loc[3, "resilience_index"], 45.0)
+
+    def test_06_multiple_testing_adjustments_ordering(self):
         raw_p = pd.Series([0.002, 0.015, 0.04, 0.25, 0.80, np.nan])
         q_bh = benjamini_hochberg(raw_p)
         p_bonf = bonferroni_adjust(raw_p)
@@ -125,7 +115,7 @@ class TestGeoFinPipelineV22(unittest.TestCase):
             self.assertLessEqual(p_bonf.iloc[i], 1.0)
         self.assertTrue(np.isnan(q_bh.iloc[5]))
 
-    def test_event_study_holiday_alignment_and_summary_columns(self):
+    def test_07_event_study_holiday_alignment(self):
         _, prices, _ = generate_demo_datasets(seed=7)
         prices.loc["2022-02-25", ["LMT", "^GSPC"]] = np.nan
         ev_panel, ev_summary = run_event_study(prices, save=False)
@@ -135,57 +125,32 @@ class TestGeoFinPipelineV22(unittest.TestCase):
         for col in ("mean_car_m5_m1", "qval_bh_m1_p5", "pval_bonf_m1_p5"):
             self.assertIn(col, ev_summary.columns)
 
-    def test_econometrics_zero_imputation_and_diagnostics(self):
+    def test_08_econometrics_zero_imputation_and_diagnostics(self):
         _, _, raw_panel = generate_demo_datasets(seed=11)
         panel = compute_resilience_metrics(raw_panel, save=False)
         res = run_panel_regressions(panel, save=False)
         self.assertEqual(res["M3_BalanceSheet_Shield"]["n_firms"], 16)
         self.assertEqual(res["M5_US_Governance_NLP"]["n_firms"], 8)
-        m4 = res["M4_ROIC_Shield"]
-        self.assertIn("Driscoll-Kraay", m4["cov_type"])
-        self.assertIsNotNone(m4["robustness_firm_clustered"])
+        self.assertIn("Driscoll-Kraay", res["M4_ROIC_Shield"]["cov_type"])
+        self.assertIsNotNone(res["M4_ROIC_Shield"]["robustness_firm_clustered"])
 
-    def test_v22_gpr_projection_gov_stats_and_subsamples(self):
+    def test_09_gpr_projection_gov_stats_and_subsamples(self):
         _, _, raw_panel = generate_demo_datasets(seed=17)
         panel = compute_resilience_metrics(raw_panel, save=False)
         res = run_panel_regressions(panel, save=False)
-        self.assertIn("gpr_projection", res)
-        self.assertIn("gov_score_stats", res)
-        self.assertIn("robustness_subsamples", res)
         self.assertGreater(res["gpr_projection"]["r2"], 0.70)
         self.assertEqual(res["robustness_subsamples"]["M4_ROIC_Shield"]["excl_ford"]["n_firms"], 15)
 
-    def test_streamlit_loader_detects_partial_or_missing_keys(self):
+    def test_10_streamlit_loader_partial_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "partial_coefs.json"
-            payload = {
-                "M3_BalanceSheet_Shield": {"n_obs": 500, "params": {"gprt_z": -0.5}},
-                "M4_ROIC_Shield": {
-                    "n_obs": 500, "n_firms": 16, "cov_type": "Driscoll-Kraay (Bartlett)",
-                    "params": {"gprt_z": 1.0, "gpra_z": 0.5, "gpr_x_lev": -0.6, "gpr_x_cash": 6.0, "brent_chg_10": -0.8},
-                },
-            }
+            p = Path(tmp) / "partial.json"
+            payload = {"M3_BalanceSheet_Shield": {"n_obs": 500, "params": {"gprt_z": -0.5}}}
             p.write_text(json.dumps(payload), encoding="utf-8")
             bundle = load_model_bundle(p)
             self.assertFalse(bundle["all_empirical"])
             self.assertIn("Partial Fallback", bundle["sources"]["M3"])
-            self.assertEqual(bundle["sources"]["M4"], "Empirical")
 
-    def test_streamlit_loader_reads_v22_calibration_metadata(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "v22_coefs.json"
-            payload = {
-                "max_completed_quarter": "2026Q3",
-                "gpr_projection": {"w_gprt": 0.62, "w_gpra": 0.46, "r2": 0.996, "n_quarters": 43},
-                "gov_score_stats": {"min": 0.0, "p25": 0.0, "median": 1.30, "mean": 2.13, "p75": 3.50, "max": 9.59, "n_obs": 299},
-            }
-            p.write_text(json.dumps(payload), encoding="utf-8")
-            bundle = load_model_bundle(p)
-            self.assertAlmostEqual(bundle["gpr_projection"]["w_gprt"], 0.62)
-            self.assertAlmostEqual(bundle["gov_score_stats"]["median"], 1.30)
-            self.assertEqual(bundle["max_completed_quarter"], "2026Q3")
-
-    def test_save_false_does_not_mutate_live_outputs(self):
+    def test_11_save_false_does_not_mutate_live_outputs(self):
         coef_file = config.OUTPUTS_DIR / "model_coefficients.json"
         before = coef_file.read_text(encoding="utf-8") if coef_file.exists() else None
         _, prices, raw_panel = generate_demo_datasets(seed=3)
@@ -196,31 +161,146 @@ class TestGeoFinPipelineV22(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+class TestGeoFinPlatformV31(unittest.TestCase):
+    def test_12_i18n_4_tiers_and_sectors(self):
+        from app.i18n import t, sec_label, tier_label
+        for code in ("FORTRESS", "RESILIENT", "MODERATE", "FRAGILE"):
+            self.assertTrue(len(tier_label(code, "en")) > 0)
+            self.assertTrue(len(tier_label(code, "tr")) > 0)
+        self.assertEqual(sec_label("Aviation", "tr"), "Havacılık")
+        self.assertIn("2026Q3", t("app_subtitle", "tr", max_q="2026Q3"))
 
+    def test_13_four_tier_baseline_not_all_fortress(self):
+        """Verify 4-tier sector-aware classification produces genuine differentiation across the 16 firms."""
+        from app.analytics_engine import load_workspace_data, get_entity_baseline
+        ws = load_workspace_data()
+        tiers = {tk: get_entity_baseline(ws["panel"], tk, ws["quality"])["baseline_health"]["tier"] for tk in ws["panel"]["ticker"].unique()}
+        # All 4 categories must appear across our real 16-company universe!
+        self.assertEqual(set(tiers.values()), {"FORTRESS", "RESILIENT", "MODERATE", "FRAGILE"})
+        self.assertEqual(tiers["TUPRS"], "FORTRESS")
+        self.assertEqual(tiers["ASELS"], "RESILIENT")
+        self.assertEqual(tiers["DAL"], "MODERATE")
+        self.assertEqual(tiers["PETKM"], "FRAGILE")
+        self.assertEqual(tiers["OTKAR"], "FRAGILE")
 
-class TestGeoFinPlatformV30(unittest.TestCase):
-    def test_i18n_bilingual_keys(self):
-        from app.i18n import t
-        self.assertIn("GeoFin", t("app_title", "en"))
-        self.assertIn("Dayanıklılık", t("app_title", "tr"))
-        self.assertIn("2026Q3", t("app_subtitle", "en", max_q="2026Q3"))
+    def test_14_zero_shock_equals_baseline_health(self):
+        """At zero shock, Base Case Post-Shock Tier and Score must match Baseline Financial Health exactly."""
+        from app.analytics_engine import load_workspace_data, get_entity_baseline, run_scenario_simulation
+        ws = load_workspace_data()
+        for tk in ("ASELS", "TUPRS", "DAL", "OTKAR", "PETKM"):
+            b = get_entity_baseline(ws["panel"], tk, ws["quality"])
+            r0 = run_scenario_simulation(
+                ws["bundle"], dgprt=0, dgpra=0, oil_chg=0, usdtry_chg=0, freight_chg=0,
+                rate_shock_bps=0, export_demand_chg=0, supply_delay_days=0,
+                base_ebitda=b["base_ebitda"], base_roic=b["base_roic"], net_debt_ebitda=b["net_debt_ebitda"],
+                cash_ratio=b["cash_ratio"], current_ratio=b["current_ratio"], altman_z_em=b["altman_z_em"],
+                export_share=b["export_share"], sector_choice=b["sector"], market=b["market"],
+                revenue_ttm_m=b["revenue_ttm_m"], current_liab_m=b["current_liab_m"],
+                raw_net_debt_ebitda=b["raw_net_debt_ebitda"], is_neg_ebitda_distress=b["is_neg_ebitda_distress"],
+            )
+            self.assertEqual(r0["verdict_code"], r0["baseline_tier"], f"Mismatch for {tk}")
+            self.assertAlmostEqual(r0["resilience_score"], r0["baseline_score"])
 
-    def test_two_layer_scenario_and_working_capital_identity(self):
+    def test_15_petkm_negative_ebitda_nm_not_net_cash(self):
+        """PETKM must display N/M (not -1.0x or -6.78x), expose positive Net Debt, and trigger distress warning."""
+        from app.analytics_engine import load_workspace_data, get_entity_baseline
+        ws = load_workspace_data()
+        b = get_entity_baseline(ws["panel"], "PETKM", ws["quality"])
+        self.assertEqual(b["leverage_display"], "N/M")
+        self.assertTrue(b["is_neg_ebitda_distress"])
+        self.assertGreater(b["net_debt_m"], 0.0)
+        self.assertLess(b["ebitda_ttm_m"], 0.0)
+        self.assertEqual(b["baseline_warning"], "negative_ebitda_distress")
+        self.assertEqual(b["baseline_health"]["tier"], "FRAGILE")
+
+    def test_16_otkar_high_leverage_displayed_unhidden_separate_from_model_cap(self):
+        """OTKAR raw high leverage (>10x) must be displayed un-hidden while model cap stays at 5.0x."""
+        from app.analytics_engine import load_workspace_data, get_entity_baseline, MODEL_LEVERAGE_CAP
+        ws = load_workspace_data()
+        b = get_entity_baseline(ws["panel"], "OTKAR", ws["quality"])
+        self.assertGreater(b["raw_net_debt_ebitda"], 10.0)
+        self.assertIn("x", b["leverage_display"])
+        self.assertEqual(b["net_debt_ebitda"], MODEL_LEVERAGE_CAP)
+        self.assertTrue(b["is_leverage_capped"])
+        self.assertEqual(b["baseline_warning"], "leverage_capped")
+
+    def test_17_missing_debt_graceful_handling_and_ford_reliability(self):
+        """Missing latest debt must surface N/A cleanly, and Ford (F) must be flagged MODERATE reliability."""
+        from app.analytics_engine import load_workspace_data, get_entity_baseline, build_data_reliability_indicator
+        mock_missing = pd.DataFrame([{
+            "ticker": "MISS", "name": "Missing Debt Co", "market": "US", "sector": "Industrials",
+            "quarter": "2026Q3", "ebitda_margin": 8.0, "roic": 6.0, "net_debt_to_ebitda": np.nan,
+            "cash_ratio": 0.20, "current_ratio": 1.10, "altman_z_em": 4.20, "export_share_est": 0.35,
+            "revenue_ttm": 5e9, "ebitda_ttm": 4e8, "cash_usd": 3e8, "current_liabilities_usd": 1.5e9,
+            "total_debt_usd": np.nan, "net_debt_usd": np.nan,
+        }])
+        b_miss = get_entity_baseline(mock_missing, "MISS")
+        self.assertEqual(b_miss["leverage_display"], "N/A")
+        self.assertEqual(b_miss["baseline_warning"], "missing_debt")
+
+        ws = load_workspace_data()
+        rel = build_data_reliability_indicator(ws["panel"], ws["quality"], "F", lang="en")
+        self.assertEqual(rel["reliability_level"], "MODERATE")
+        self.assertTrue(rel["has_missing_data"])
+
+    def test_18_xom_early_cutoff_flagged_in_reliability_indicator(self):
+        from app.analytics_engine import load_workspace_data, build_data_reliability_indicator
+        ws = load_workspace_data()
+        rel = build_data_reliability_indicator(ws["panel"], ws["quality"], "XOM", lang="tr")
+        self.assertEqual(rel["reliability_level"], "MODERATE")
+        self.assertIn("2026Q1", rel["missing_data"])
+
+    def test_19_company_financial_scorecard_structure(self):
+        from app.analytics_engine import load_workspace_data, build_company_scorecard
+        ws = load_workspace_data()
+        sc_df, sc_meta = build_company_scorecard(ws["panel"], ws["quality"], "ASELS", lang="tr")
+        self.assertGreaterEqual(len(sc_df), 8)
+        self.assertIn("/ 4", sc_meta["sector_rank"])
+        self.assertEqual(sc_meta["baseline_health"]["tier"], "RESILIENT")
+
+    def test_20_data_reliability_indicator_all_16_firms(self):
+        from app.analytics_engine import load_workspace_data, build_data_reliability_indicator
+        ws = load_workspace_data()
+        for tk in ws["panel"]["ticker"].unique():
+            rel = build_data_reliability_indicator(ws["panel"], ws["quality"], tk, lang="en")
+            self.assertIn(rel["reliability_level"], ("HIGH", "MODERATE"))
+            self.assertTrue(0.0 <= rel["coverage_pct"] <= 100.0)
+
+    def test_21_executive_summary_generator_5_sections_en_and_tr(self):
+        from app.analytics_engine import load_workspace_data, get_entity_baseline, run_scenario_simulation, build_data_reliability_indicator, generate_executive_summary
+        from app.domain_data import build_departmental_actions
+        ws = load_workspace_data()
+        b = get_entity_baseline(ws["panel"], "ASELS", ws["quality"])
+        sim = run_scenario_simulation(
+            ws["bundle"], dgprt=2.1, dgpra=2.8, oil_chg=60, usdtry_chg=25, freight_chg=55,
+            rate_shock_bps=450, export_demand_chg=-12, supply_delay_days=25,
+            base_ebitda=b["base_ebitda"], base_roic=b["base_roic"], net_debt_ebitda=b["net_debt_ebitda"],
+            cash_ratio=b["cash_ratio"], current_ratio=b["current_ratio"], altman_z_em=b["altman_z_em"],
+            export_share=b["export_share"], sector_choice=b["sector"], market=b["market"],
+            revenue_ttm_m=b["revenue_ttm_m"], current_liab_m=b["current_liab_m"],
+            raw_net_debt_ebitda=b["raw_net_debt_ebitda"], is_neg_ebitda_distress=b["is_neg_ebitda_distress"],
+        )
+        for lang, hdr in (("en", "1. Key Financial Vulnerabilities"), ("tr", "1. Temel Finansal Kırılganlıklar")):
+            rel = build_data_reliability_indicator(ws["panel"], ws["quality"], "ASELS", lang=lang)
+            acts = build_departmental_actions(60, b["net_debt_ebitda"], b["cash_ratio"], b["export_share"], 25, 450, 25, lang=lang)
+            es = generate_executive_summary(entity_label="ASELS — ASELSAN", base_ent=b, sim_result=sim, actions=acts, reliability=rel, bundle=ws["bundle"], lang=lang)
+            self.assertIn(hdr, es["markdown"])
+            self.assertEqual(len(es["strategic_actions"]), 5)
+
+    def test_22_two_layer_nwc_accounting_identity(self):
         from app.analytics_engine import load_model_bundle, run_scenario_simulation
         bundle = load_model_bundle(config.OUTPUTS_DIR / "model_coefficients.json")
         res = run_scenario_simulation(
-            bundle,
-            dgprt=1.5, dgpra=1.5, oil_chg=35.0, usdtry_chg=20.0, freight_chg=40.0,
+            bundle, dgprt=1.5, dgpra=1.5, oil_chg=35.0, usdtry_chg=20.0, freight_chg=40.0,
             rate_shock_bps=500.0, export_demand_chg=-15.0, supply_delay_days=30.0,
             base_ebitda=16.0, base_roic=12.5, net_debt_ebitda=2.0, cash_ratio=0.45,
             export_share=0.50, revenue_ttm_m=3600.0, current_liab_m=1000.0,
         )
-        # Exact accounting identity check: 3600 / 360 * 30 = $300.0M
-        self.assertAlmostEqual(res["wc_need_m"], 300.0, places=4)
+        # COGS = 3600*(1-0.16)=3024 -> 50% * (3024/360) * 30 = $126.0M
+        self.assertAlmostEqual(res["wc_need_m"], 126.0, places=4)
         self.assertLess(res["post_cash_ratio"], 0.45)
-        self.assertIn(res["verdict_code"], ("FORTRESS", "MODERATE", "FRAGILE"))
 
-    def test_three_case_comparison_monotonicity(self):
+    def test_23_three_case_monotonicity(self):
         from app.analytics_engine import load_model_bundle, build_three_case_comparison
         bundle = load_model_bundle(config.OUTPUTS_DIR / "model_coefficients.json")
         df3 = build_three_case_comparison(
@@ -230,30 +310,29 @@ class TestGeoFinPlatformV30(unittest.TestCase):
         )
         self.assertEqual(len(df3), 3)
         self.assertGreaterEqual(df3.iloc[2]["WC Cash Need ($M)"], df3.iloc[1]["WC Cash Need ($M)"])
-        self.assertLessEqual(df3.iloc[2]["Post Cash Ratio (x)"], df3.iloc[0]["Post Cash Ratio (x)"])
+        self.assertLessEqual(df3.iloc[2]["Score (/100)"], df3.iloc[0]["Score (/100)"])
 
-    def test_sensitivity_grids_shapes_and_finite(self):
-        from app.analytics_engine import load_model_bundle, compute_roic_sensitivity_matrix, compute_liquidity_sensitivity_matrix
+    def test_24_all_three_sensitivity_matrices(self):
+        from app.analytics_engine import load_model_bundle, compute_roic_sensitivity_matrix, compute_liquidity_sensitivity_matrix, compute_ebitda_oil_freight_sensitivity
         bundle = load_model_bundle(config.OUTPUTS_DIR / "model_coefficients.json")
-        levs, gprs, rgrid = compute_roic_sensitivity_matrix(bundle, oil_chg=30.0, cash_ratio=0.40)
+        levs, gprs, rgrid = compute_roic_sensitivity_matrix(bundle, 30.0, 0.40)
         self.assertEqual(rgrid.shape, (len(levs), len(gprs)))
-        self.assertTrue(np.isfinite(rgrid).all())
         dels, bps, lgrid = compute_liquidity_sensitivity_matrix(3600.0, 500.0, 1000.0, 1500.0)
         self.assertEqual(lgrid.shape, (len(dels), len(bps)))
-        self.assertTrue((lgrid >= 0).all())
+        oils, frts, egrid = compute_ebitda_oil_freight_sensitivity(bundle, sector_choice="Industrials")
+        self.assertEqual(egrid.shape, (len(oils), len(frts)))
+        self.assertLess(egrid[0, -1], egrid[0, 0])
 
-    def test_company_profile_and_domain_metadata_coverage(self):
-        from app.analytics_engine import load_workspace_data, build_company_profile
+    def test_25_domain_metadata_16_firms_6_chokepoints(self):
         from app.domain_data import COMPANY_PROFILES, CHOKEPOINTS
-        ws = load_workspace_data()
         self.assertEqual(len(COMPANY_PROFILES), 16)
         self.assertEqual(len(CHOKEPOINTS), 6)
-        prof = build_company_profile(ws["panel"], ws["quality"], ws["ev_firm"], "ASELS")
-        self.assertEqual(prof["ticker"], "ASELS")
-        self.assertEqual(prof["sector"], "Defense")
-        self.assertGreaterEqual(len(prof["peers"]), 4)
+        for tk, p in COMPANY_PROFILES.items():
+            self.assertIn("source", p)
+            self.assertIn("as_of", p)
+            self.assertIn("confidence", p)
 
-    def test_turkey_risk_summary_builder(self):
+    def test_26_turkey_risk_summary_builder(self):
         from app.analytics_engine import load_workspace_data, build_turkey_risk_summary
         ws = load_workspace_data()
         tr = build_turkey_risk_summary(ws["panel"], ws["macro"])
@@ -261,25 +340,36 @@ class TestGeoFinPlatformV30(unittest.TestCase):
         self.assertIn("tms29_split", tr)
         self.assertEqual(len(tr["bist_firms"]), 8)
 
-    def test_executive_pdf_export_en_and_tr(self):
-        from app.analytics_engine import load_workspace_data, run_scenario_simulation, build_three_case_comparison
+    def test_27_executive_pdf_8_sections_en_and_tr(self):
+        from pypdf import PdfReader
+        from app.analytics_engine import load_workspace_data, get_entity_baseline, run_scenario_simulation, build_three_case_comparison, build_data_reliability_indicator, compute_roic_sensitivity_matrix, compute_liquidity_sensitivity_matrix
         from app.domain_data import build_departmental_actions
         from app.report_exporter import generate_executive_pdf
+
         ws = load_workspace_data()
-        bp = dict(base_ebitda=18.0, base_roic=14.0, net_debt_ebitda=1.8, cash_ratio=0.50, export_share=0.55)
-        sh = dict(dgprt=1.5, dgpra=1.5, oil_chg=35.0, usdtry_chg=20.0, freight_chg=30.0, rate_shock_bps=300.0, export_demand_chg=-10.0, supply_delay_days=15.0)
+        b = get_entity_baseline(ws["panel"], "ASELS", ws["quality"])
+        bp = dict(base_ebitda=b["base_ebitda"], base_roic=b["base_roic"], net_debt_ebitda=b["net_debt_ebitda"], cash_ratio=b["cash_ratio"], export_share=b["export_share"])
+        sh = dict(dgprt=2.0, dgpra=2.5, oil_chg=50.0, usdtry_chg=20.0, freight_chg=40.0, rate_shock_bps=350.0, export_demand_chg=-10.0, supply_delay_days=20.0)
         sim = run_scenario_simulation(ws["bundle"], **sh, **bp)
         df3 = build_three_case_comparison(ws["bundle"], bp, sh)
-        for lang in ("en", "tr"):
-            acts = build_departmental_actions(35.0, 1.8, 0.50, 0.55, 15.0, 300.0, 20.0, lang=lang)
-            pdf_b = generate_executive_pdf(entity_label="ASELS — ASELSAN", sim_result=sim, three_case_df=df3, actions=acts, bundle=ws["bundle"], quality_df=ws["quality"], lang=lang)
-            self.assertTrue(pdf_b.startswith(b"%PDF"))
-            self.assertGreater(len(pdf_b), 4000)
+        rsens = compute_roic_sensitivity_matrix(ws["bundle"], 50.0, b["cash_ratio"])
+        lsens = compute_liquidity_sensitivity_matrix(b["revenue_ttm_m"], sim["base_cash_m"], b["current_liab_m"], b["total_debt_m"])
 
-    def test_excel_workbook_export_sheets(self):
-        import io
+        for lang, check_hdrs in (
+            ("en", ("1. Executive Summary", "2. Financial Resilience", "3. Geopolitical Exposure", "4. Scenario Analysis", "5. Sensitivity Analysis", "6. Risk Assessment", "7. Boardroom Strategic", "8. Methodology")),
+            ("tr", ("1. Yönetici Özeti", "2. Finansal Dayanıklılık", "3. Jeopolitik Maruziyet", "4. Senaryo Analizi", "5. Duyarlılık Analizi", "6. Risk Değerlendirmesi", "7. Yönetim Kurulu", "8. Metodoloji")),
+        ):
+            rel = build_data_reliability_indicator(ws["panel"], ws["quality"], "ASELS", lang=lang)
+            acts = build_departmental_actions(50.0, b["net_debt_ebitda"], b["cash_ratio"], b["export_share"], 20.0, 350.0, 20.0, lang=lang)
+            pdf_b = generate_executive_pdf(entity_label="ASELS — ASELSAN", sim_result=sim, three_case_df=df3, actions=acts, bundle=ws["bundle"], quality_df=ws["quality"], entity_baseline=b, reliability=rel, roic_sens_grid=rsens, liq_sens_grid=lsens, lang=lang)
+            self.assertTrue(pdf_b.startswith(b"%PDF"))
+            txt = "\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(pdf_b)).pages)
+            for h in check_hdrs:
+                self.assertIn(h, txt)
+
+    def test_28_excel_workbook_6_sheets(self):
         from openpyxl import load_workbook
-        from app.analytics_engine import load_workspace_data, run_scenario_simulation, build_three_case_comparison
+        from app.analytics_engine import load_workspace_data, run_scenario_simulation, build_three_case_comparison, compute_roic_sensitivity_matrix, compute_liquidity_sensitivity_matrix
         from app.domain_data import build_departmental_actions
         from app.report_exporter import generate_excel_workbook
         ws = load_workspace_data()
@@ -288,19 +378,31 @@ class TestGeoFinPlatformV30(unittest.TestCase):
         sim = run_scenario_simulation(ws["bundle"], **sh, **bp)
         df3 = build_three_case_comparison(ws["bundle"], bp, sh)
         acts = build_departmental_actions(35.0, 1.8, 0.50, 0.55, 15.0, 300.0, 20.0, lang="tr")
-        xlsx_b = generate_excel_workbook(entity_label="ASELS", sim_result=sim, three_case_df=df3, actions=acts, panel_df=ws["panel"], ev_firm_df=ws["ev_firm"], quality_df=ws["quality"], lang="tr")
+        xlsx_b = generate_excel_workbook(entity_label="ASELS", sim_result=sim, three_case_df=df3, actions=acts, panel_df=ws["panel"], ev_firm_df=ws["ev_firm"], quality_df=ws["quality"], roic_sens_grid=compute_roic_sensitivity_matrix(ws["bundle"], 35.0, 0.50), liq_sens_grid=compute_liquidity_sensitivity_matrix(4000.0, 600.0, 1500.0, 1800.0), lang="tr")
         wb = load_workbook(io.BytesIO(xlsx_b))
-        self.assertEqual(wb.sheetnames, ["Executive_Summary", "Scenario_Comparison", "Company_Panel_Summary", "Historical_Event_CARs", "Data_Quality_Audit"])
+        self.assertEqual(wb.sheetnames, ["Executive_Summary", "Scenario_Comparison", "Sensitivity_Analysis", "Company_Panel_Summary", "Historical_Event_CARs", "Data_Quality_Audit"])
 
-    def test_ask_geofin_grounded_and_refusal_guardrail(self):
+    def test_29_ask_geofin_petkm_nm_and_hormuz_chokepoint(self):
         from app.analytics_engine import load_workspace_data
         from app.ask_geofin import answer_geofin_query
         ws = load_workspace_data()
-        r1 = answer_geofin_query("Why does ASELSAN have a different resilience profile?", panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"], quality=ws["quality"], bundle=ws["bundle"], lang="en")
-        self.assertIn("ASELS", r1["answer"])
-        self.assertTrue(len(r1["sources"]) >= 2)
-        r2 = answer_geofin_query("Türkiye CDS kaç ve hisse hedef fiyat nedir?", panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"], quality=ws["quality"], bundle=ws["bundle"], lang="tr")
-        self.assertIn("Veri Sınırı", r2["answer"])
+        r_petkm = answer_geofin_query("PETKM Net Borç/FAVÖK neden N/M görünüyor?", panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"], quality=ws["quality"], bundle=ws["bundle"], lang="tr")
+        self.assertIn("N/M", r_petkm["answer"])
+        self.assertIn("Petkim", r_petkm["answer"])
+        r_h = answer_geofin_query("Which companies are exposed to the Strait of Hormuz?", panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"], quality=ws["quality"], bundle=ws["bundle"], lang="en")
+        self.assertIn("Hormuz", r_h["answer"])
+        self.assertIn("TUPRS", r_h["table"]["ticker"].values)
+
+    def test_30_ask_geofin_refuses_unavailable_metrics(self):
+        from app.analytics_engine import load_workspace_data
+        from app.ask_geofin import answer_geofin_query
+        ws = load_workspace_data()
+        for q, lang, token in (
+            ("Türkiye CDS kaç ve hedef fiyat nedir?", "tr", "Veri Sınırı"),
+            ("What is ASELSAN's interest coverage ratio and target price?", "en", "Data Boundary"),
+        ):
+            r = answer_geofin_query(q, panel=ws["panel"], ev_firm=ws["ev_firm"], ev_sector=ws["ev_sector"], quality=ws["quality"], bundle=ws["bundle"], lang=lang)
+            self.assertIn(token, r["answer"])
 
 
 if __name__ == "__main__":

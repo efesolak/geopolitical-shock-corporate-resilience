@@ -122,6 +122,8 @@ def build_macro_quarterly() -> pd.DataFrame:
         out = out.merge(m_df, on="quarter", how="outer")
 
     out = out.sort_values("quarter").reset_index(drop=True)
+    # Restrict quarterly macro panel to completed quarters so Z-scores exclude partial/provisional quarters
+    out = out[out["quarter"] <= config.MAX_COMPLETED_QUARTER].reset_index(drop=True)
 
     for col in ["gpr", "gprt", "gpra", "gprc_tur"]:
         if col in out.columns:

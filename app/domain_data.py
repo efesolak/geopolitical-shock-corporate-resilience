@@ -424,7 +424,7 @@ def build_departmental_actions(
                 if is_tr else
                 f"Delay=+{supply_delay_days:.0f} days, Cash Ratio={cash_ratio:.2f}x"
             ),
-            "basis": "İşletme Sermayesi Muhasebe Özdeşliği (ΔWC = Ciro/360 × Gün)" if is_tr else "Working Capital Accounting Identity (ΔWC = Rev/360 × Days)",
+            "basis": "Net İşletme Sermayesi Özdeşliği (ΔNWC = %50 × SMM/360 × Gün)" if is_tr else "Net Working Capital Identity (ΔNWC = 50% × COGS/360 × Days)",
         })
     else:
         actions.append({

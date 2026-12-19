@@ -1,17 +1,17 @@
-market,sector,ticker,quarters,min_quarter,max_quarter,complete_through_cutoff,high_coverage_flag,rev_missing_or_nonpos,ebit_missing,debt_coverage_pct,valid_ttm_quarters,nonpos_invested_cap_q,quality_notes
-BIST,Aviation,PGSUS,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-BIST,Aviation,THYAO,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-BIST,Defense,ASELS,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-BIST,Defense,OTKAR,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-BIST,Energy,PETKM,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-BIST,Energy,TUPRS,43,2016Q1,2026Q3,True,True,0,0,100.0,40,1,1 non-positive invested-capital quarters
-BIST,Industrials,EREGL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-BIST,Industrials,FROTO,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-US,Aviation,DAL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-US,Aviation,UAL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-US,Defense,LMT,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-US,Defense,RTX,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
-US,Energy,VLO,43,2016Q1,2026Q3,True,True,4,0,100.0,40,0,Clean
-US,Energy,XOM,41,2016Q1,2026Q1,False,False,4,0,100.0,38,0,Ends early at 2026Q1 (cutoff 2026Q3)
-US,Industrials,F,43,2016Q1,2026Q3,True,False,0,0,25.6,40,1,Sparse XBRL debt tag (26% coverage); 1 non-positive invested-capital quarters
-US,Industrials,NUE,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,Clean
+market,sector,ticker,primary_source,quarters,min_quarter,max_quarter,complete_through_cutoff,high_coverage_flag,rev_missing_or_nonpos,ebit_missing,debt_coverage_pct,valid_ttm_quarters,neg_ebitda_ttm_q,nonpos_invested_cap_q,quality_notes
+BIST,Aviation,PGSUS,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+BIST,Aviation,THYAO,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+BIST,Defense,ASELS,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+BIST,Defense,OTKAR,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+BIST,Energy,PETKM,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,15,0,15 negative TTM EBITDA quarters (Net Debt/EBITDA = N/M)
+BIST,Energy,TUPRS,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,1,1,1 non-positive invested-capital quarters; 1 negative TTM EBITDA quarters (Net Debt/EBITDA = N/M)
+BIST,Industrials,EREGL,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+BIST,Industrials,FROTO,İş Yatırım (IAS-21 USD),43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+US,Aviation,DAL,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,4,0,4 negative TTM EBITDA quarters (Net Debt/EBITDA = N/M)
+US,Aviation,UAL,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,5,0,5 negative TTM EBITDA quarters (Net Debt/EBITDA = N/M)
+US,Defense,LMT,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+US,Defense,RTX,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean
+US,Energy,VLO,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,True,4,0,100.0,40,2,0,2 negative TTM EBITDA quarters (Net Debt/EBITDA = N/M)
+US,Energy,XOM,SEC EDGAR XBRL,41,2016Q1,2026Q1,False,False,4,0,100.0,38,0,0,Ends early at 2026Q1 (cutoff 2026Q3)
+US,Industrials,F,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,False,0,0,25.6,40,0,1,Sparse XBRL debt tag (25.6% coverage); 1 non-positive invested-capital quarters
+US,Industrials,NUE,SEC EDGAR XBRL,43,2016Q1,2026Q3,True,True,0,0,100.0,40,0,0,Clean

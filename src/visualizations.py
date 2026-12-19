@@ -1,7 +1,7 @@
 """
-Publication-Grade Visualization Suite (Economist / McKinsey Editorial Style, v2.1)
+Publication-Grade Visualization Suite (Economist / McKinsey Editorial Style, v3.1)
 Produces 5 high-resolution (300 DPI) figures with smart label placement for GitHub & LinkedIn.
-v2.1: Synchronizes Charts 4 & 5 directly with empirical Model 4 (ROIC Shield) coefficients and
+v3.1: Synchronizes Charts 4 & 5 directly with empirical Model 4 (ROIC Shield) coefficients and
 eliminates legend/label overlap on Chart 1.
 """
 
@@ -47,7 +47,7 @@ def _add_editorial_chrome(fig, title: str, subtitle: str, source: str, is_demo: 
     ])
     fig.text(0.09, 0.90, title, fontsize=14, fontweight="bold", color=config.PALETTE["navy"])
     fig.text(0.09, 0.855, subtitle, fontsize=10, color=config.PALETTE["muted_text"])
-    footer = f"Source: {source}" + ("  |  [SYNTHETIC TEST PREVIEW — RUN --live FOR REAL DATA]" if is_demo else "  |  GeoFin Resilience Engine (v2.1)")
+    footer = f"Source: {source}" + ("  |  [SYNTHETIC TEST PREVIEW — RUN --live FOR REAL DATA]" if is_demo else "  |  GeoFin Resilience Engine (v3.1)")
     fig.text(0.09, 0.03, footer, fontsize=8, color=config.PALETTE["muted_text"])
     if is_demo:
         fig.text(0.5, 0.5, "SYNTHETIC DEMO PREVIEW\nRun python run_all.py --live", fontsize=22,
@@ -113,7 +113,7 @@ def generate_all_charts(
     ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=config.PALETTE["light_gray"], fontsize=8.5)
     _add_editorial_chrome(
         fig,
-        "A Decade of Geopolitical Escalation: Threats vs. Actual Conflicts (2016–2026)",
+        "A Decade of Geopolitical Escalation: Threats vs. Actual Conflicts (2016–2026Q3)",
         "Quarterly Caldara-Iacoviello GPR decomposition across six major geopolitical & trade shock regimes",
         "Caldara & Iacoviello (2022, updated 2026); FRED",
         is_demo=is_demo,
@@ -211,7 +211,7 @@ def generate_all_charts(
         fig,
         "BIST vs. Global Peers: Who Owns a Crisis-Proof Balance Sheet?",
         "10-year average profitability vs. composite balance sheet resilience (strict 4Q TTM, leverage, cash, ROIC, Altman Z'')",
-        "Is Yatirim (BIST IFRS/TMS 29) & SEC EDGAR Company Facts XBRL (2016–2026)",
+        "Is Yatirim (BIST IFRS/TMS 29) & SEC EDGAR Company Facts XBRL (2016–2026Q3)",
         is_demo=is_demo,
     )
     p3 = out_dir / "03_bist_vs_global_resilience_matrix.png"
@@ -332,7 +332,7 @@ def generate_all_charts(
         fig,
         "Boardroom Stress Test: Fortress vs. Fragile Balance Sheet Under Crises",
         f"Simulated ROIC impact (percentage points) using empirical Model 4 panel coefficients (N={n_m4}, 16 BIST & US Firms)",
-        f"GeoFin Resilience Engine Model 4 (N={n_m4}, Driscoll-Kraay SE; centered at median balance sheet)",
+        f"GeoFin Resilience Engine Model 4 (N={n_m4}, Driscoll-Kraay SE; SE-sensitive in firm-clustered check; centered at median)",
         is_demo=is_demo,
     )
     p5 = out_dir / "05_csuite_stress_test_fan.png"

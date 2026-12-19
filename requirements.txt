@@ -21,3 +21,4 @@ seaborn>=0.13.2
 plotly>=5.20.0
 streamlit>=1.36.0
 reportlab>=4.0.0
+pypdf>=4.0.0

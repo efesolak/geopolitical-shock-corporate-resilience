@@ -1,4 +1,4 @@
-# GeoFin Resilience Engine v2.2 — Run Summary (LIVE EMPIRICAL RUN (2016–2026))
+# GeoFin Resilience Engine v3.1 — Run Summary (LIVE EMPIRICAL RUN (2016–2026))
 
 - **Panel Observations:** 686 firm-quarters across 16 companies (Strict 4Q TTM)
 - **Event Study Rows:** 2496 firm-event-day observations (with BH FDR & Bonferroni corrections)
@@ -7,6 +7,6 @@
 ## Panel Model Diagnostics
 - **M1_Baseline_EBITDA** (`ebitda_margin`): N=678, Firms=16, Within R²=0.072, SE=Driscoll-Kraay (Bartlett), Fallback=False
 - **M2_Threats_vs_Acts** (`ebitda_margin`): N=678, Firms=16, Within R²=0.094, SE=Driscoll-Kraay (Bartlett), Fallback=False
-- **M3_BalanceSheet_Shield** (`ebitda_margin`): N=591, Firms=16, Within R²=0.066, SE=Driscoll-Kraay (Bartlett), Fallback=False
-- **M4_ROIC_Shield** (`roic`): N=590, Firms=16, Within R²=0.127, SE=Driscoll-Kraay (Bartlett), Fallback=False
-- **M5_US_Governance_NLP** (`roic`): N=246, Firms=8, Within R²=0.151, SE=Driscoll-Kraay (Bartlett), Fallback=False
+- **M3_BalanceSheet_Shield** (`ebitda_margin`): N=565, Firms=16, Within R²=0.065, SE=Driscoll-Kraay (Bartlett), Fallback=False
+- **M4_ROIC_Shield** (`roic`): N=564, Firms=16, Within R²=0.126, SE=Driscoll-Kraay (Bartlett), Fallback=False
+- **M5_US_Governance_NLP** (`roic`): N=235, Firms=8, Within R²=0.133, SE=Driscoll-Kraay (Bartlett), Fallback=False

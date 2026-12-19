@@ -1,18 +1,8 @@
 """
-Panel Econometrics Engine (v2.1 — Explicit Diagnostics, Exact Driscoll–Kraay & Robustness Checks)
+Panel Econometrics Engine (v2.2 — Explicit Diagnostics, Empirical GPR Scaling & Subsample Robustness)
 Primary: linearmodels.PanelOLS with Driscoll–Kraay (Bartlett kernel) standard errors.
 Secondary (exact): Native NumPy Driscoll–Kraay (Bartlett kernel, bw=floor(T^(1/3))) verified to match
 linearmodels.PanelOLS to 1e-6 precision when linearmodels is unavailable.
-Robustness: Computes Firm-Clustered FE standard errors side-by-side for every specification,
-and explicitly logs & exports `estimator_used`, `cov_type`, `fallback_triggered`, and `fallback_reason`.
-
-Specifications:
-  M1: Baseline Geopolitical Risk -> EBITDA Margin (Full 16-firm panel)
-  M2: Threats (GPRT) vs. Acts (GPRA) + Turkey GPR (GPRC_TUR x BIST) -> EBITDA Margin
-  M3: Balance Sheet Shield Interactions (GPR x Leverage, Cash, Export Share) -> EBITDA Margin
-  M4: Capital Efficiency Shield -> ROIC (Full 16-firm panel, no NLP imputation)
-  M5: Corporate Risk-Governance NLP Readiness -> ROIC (Strictly US SEC 10-K subsample)
-  Sector Models: Sector-specific GPRT/GPRA/Oil shock sensitivities for C-Suite Simulator
 """
 
 from __future__ import annotations
@@ -117,7 +107,6 @@ def _fit_panel_fe(
     if len(sub) < 20 or sub["ticker"].nunique() < 2:
         raise ValueError(f"Insufficient observations ({len(sub)}) or firms ({sub['ticker'].nunique()}) for {model_name}")
 
-    # Drop any regressor with zero within-firm variance
     valid_x = []
     for col in x_cols:
         within_std = (sub[col] - sub.groupby("ticker")[col].transform("mean")).std()
@@ -168,7 +157,6 @@ def _fit_panel_fe(
             cov_label = "Firm-Clustered SE (FE Within Fallback)"
             fallback_triggered = True
 
-    # Side-by-side covariance sensitivity: Firm-Clustered SEs
     try:
         fc_robust = _fit_firm_clustered_fe(sub, y_col, valid_x)
     except Exception as exc:
@@ -194,14 +182,68 @@ def _fit_panel_fe(
     }
 
 
+def _compute_gpr_projection(df: pd.DataFrame) -> dict[str, float]:
+    """Estimate exact OLS mapping gpr_z ~ w_gprt * gprt_z + w_gpra * gpra_z on unique quarters."""
+    default_proj = {"w_gprt": 0.6233, "w_gpra": 0.4632, "r2": 0.995, "n_quarters": 0}
+    req = ["quarter", "gpr_z", "gprt_z", "gpra_z"]
+    if not set(req).issubset(df.columns):
+        return default_proj
+    q_macro = df[req].drop_duplicates(subset=["quarter"]).dropna()
+    if len(q_macro) < 8:
+        return default_proj
+    X = np.column_stack([q_macro["gprt_z"].to_numpy(dtype=float), q_macro["gpra_z"].to_numpy(dtype=float)])
+    y = q_macro["gpr_z"].to_numpy(dtype=float)
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    pred = X @ beta
+    tss = float(np.sum((y - y.mean()) ** 2))
+    r2 = float(1.0 - np.sum((y - pred) ** 2) / tss) if tss > 0 else 0.0
+    return {
+        "w_gprt": round(float(beta[0]), 4),
+        "w_gpra": round(float(beta[1]), 4),
+        "r2": round(r2, 4),
+        "n_quarters": int(len(q_macro)),
+    }
+
+
+def _compute_gov_score_stats(df: pd.DataFrame) -> dict[str, float]:
+    """Compute empirical distribution of US 10-K resilience_gov_score for simulator scaling."""
+    default_stats = {"min": 0.0, "p25": 0.0, "median": 1.30, "mean": 2.13, "p75": 3.50, "p90": 6.48, "max": 9.59, "n_obs": 0}
+    if "resilience_gov_score" not in df.columns:
+        return default_stats
+    sub = df[df["market"] == "US"]["resilience_gov_score"].dropna() if "market" in df.columns else df["resilience_gov_score"].dropna()
+    if len(sub) < 5:
+        return default_stats
+    return {
+        "min": round(float(sub.min()), 2),
+        "p25": round(float(sub.quantile(0.25)), 2),
+        "median": round(float(sub.median()), 2),
+        "mean": round(float(sub.mean()), 2),
+        "p75": round(float(sub.quantile(0.75)), 2),
+        "p90": round(float(sub.quantile(0.90)), 2),
+        "max": round(float(sub.max()), 2),
+        "n_obs": int(len(sub)),
+    }
+
+
+def _identify_high_coverage_tickers(df: pd.DataFrame) -> list[str]:
+    """Identify firms with >=80% debt coverage, >=40 quarters, and coverage through cutoff."""
+    max_cutoff = getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3")
+    good = []
+    for ticker, grp in df.groupby("ticker"):
+        debt_cov = float(grp["total_debt_usd"].notna().mean() * 100.0) if "total_debt_usd" in grp.columns else 100.0
+        max_q = str(grp["quarter"].max())
+        if debt_cov >= 80.0 and len(grp) >= 40 and max_q >= max_cutoff:
+            good.append(str(ticker))
+    return sorted(good)
+
+
 def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, Any]:
-    """Estimate M1–M5 Fixed Effects panel specifications plus sector-specific elasticities."""
+    """Estimate M1–M5 Fixed Effects panel specifications plus subsample robustness & sector elasticities."""
     df = panel.copy().sort_values(["ticker", "quarter"]).reset_index(drop=True)
 
     q_map = {q: i for i, q in enumerate(sorted(df["quarter"].dropna().unique()))}
     df["quarter_idx"] = df["quarter"].map(q_map)
 
-    # Pre-shock lagged balance sheet interaction terms
     df["gpr_x_lev"] = df["gpr_z"] * df["net_debt_to_ebitda_lag1"]
     df["gpr_x_cash"] = df["gpr_z"] * df["cash_ratio_lag1"]
     df["gpr_x_export"] = df["gpr_z"] * df["export_share_est"]
@@ -209,43 +251,25 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
     df["vix_z"] = (df["vix"] - df["vix"].mean()) / (df["vix"].std() or 1.0)
     df["brent_chg_10"] = df["brent_qoq_pct"].fillna(0.0) / 10.0
 
-    # Zero-imputation governance interaction (strictly observed US 10-K NLP rows)
     if "resilience_gov_score_lag1" in df.columns:
         df["gpr_x_gov"] = df["gpr_z"] * df["resilience_gov_score_lag1"]
     else:
         df["gpr_x_gov"] = np.nan
 
+    m3_x = [
+        "gprt_z", "gpra_z", "net_debt_to_ebitda_lag1", "cash_ratio_lag1",
+        "gpr_x_lev", "gpr_x_cash", "gpr_x_export", "brent_chg_10", "tms29_regime",
+    ]
+    m4_x = [
+        "gprt_z", "gpra_z", "net_debt_to_ebitda_lag1", "cash_ratio_lag1",
+        "gpr_x_lev", "gpr_x_cash", "brent_chg_10", "tms29_regime",
+    ]
+
     specs = [
-        (
-            "M1_Baseline_EBITDA",
-            df,
-            "ebitda_margin",
-            ["gpr_z", "brent_chg_10", "vix_z", "tms29_regime"],
-        ),
-        (
-            "M2_Threats_vs_Acts",
-            df,
-            "ebitda_margin",
-            ["gprt_z", "gpra_z", "gprc_tur_x_bist", "brent_chg_10", "vix_z", "tms29_regime"],
-        ),
-        (
-            "M3_BalanceSheet_Shield",
-            df,
-            "ebitda_margin",
-            [
-                "gprt_z", "gpra_z", "net_debt_to_ebitda_lag1", "cash_ratio_lag1",
-                "gpr_x_lev", "gpr_x_cash", "gpr_x_export", "brent_chg_10", "tms29_regime",
-            ],
-        ),
-        (
-            "M4_ROIC_Shield",
-            df,
-            "roic",
-            [
-                "gprt_z", "gpra_z", "net_debt_to_ebitda_lag1", "cash_ratio_lag1",
-                "gpr_x_lev", "gpr_x_cash", "brent_chg_10", "tms29_regime",
-            ],
-        ),
+        ("M1_Baseline_EBITDA", df, "ebitda_margin", ["gpr_z", "brent_chg_10", "vix_z", "tms29_regime"]),
+        ("M2_Threats_vs_Acts", df, "ebitda_margin", ["gprt_z", "gpra_z", "gprc_tur_x_bist", "brent_chg_10", "vix_z", "tms29_regime"]),
+        ("M3_BalanceSheet_Shield", df, "ebitda_margin", m3_x),
+        ("M4_ROIC_Shield", df, "roic", m4_x),
         (
             "M5_US_Governance_NLP",
             df[df["market"] == "US"].copy(),
@@ -259,18 +283,28 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
         avail_x = [c for c in xs if c in sub_df.columns and sub_df[c].notna().sum() >= 20]
         try:
             results[name] = _fit_panel_fe(sub_df, dep, avail_x, name)
-            logger.info(
-                "Estimated %s (N=%d, Firms=%d, R2_within=%.3f, SE=%s)",
-                name,
-                results[name]["n_obs"],
-                results[name]["n_firms"],
-                results[name]["r2_within"],
-                results[name]["cov_type"],
-            )
         except Exception as exc:
             logger.warning("Skipping %s: %s", name, exc)
 
-    # Estimate sector-specific shock sensitivities (Defense, Aviation, Energy, Industrials)
+    high_cov_tickers = _identify_high_coverage_tickers(df)
+    subsamples_def = [
+        ("excl_ford", f"Excl. Ford (Sparse {(df[df['ticker'] == 'F']['total_debt_usd'].notna().mean() * 100.0) if (df['ticker'] == 'F').any() else 0.0:.1f}% Debt Tag)", df[df["ticker"] != "F"].copy()),
+        ("high_coverage_balanced", f"High-Coverage Balanced ({len(high_cov_tickers)} Firms)", df[df["ticker"].isin(high_cov_tickers)].copy()),
+    ]
+    robustness_subsamples: dict[str, Any] = {"M3_BalanceSheet_Shield": {}, "M4_ROIC_Shield": {}, "high_coverage_tickers": high_cov_tickers}
+    for sub_key, sub_label, sub_df in subsamples_def:
+        for mk, dep, xs in (("M3_BalanceSheet_Shield", "ebitda_margin", m3_x), ("M4_ROIC_Shield", "roic", m4_x)):
+            avail_x = [c for c in xs if c in sub_df.columns and sub_df[c].notna().sum() >= 20]
+            try:
+                sub_res = _fit_panel_fe(sub_df, dep, avail_x, f"{mk}_{sub_key}")
+                sub_res["subsample_label"] = sub_label
+                robustness_subsamples[mk][sub_key] = sub_res
+            except Exception as exc:
+                logger.warning("Subsample %s skipped for %s: %s", sub_key, mk, exc)
+
+    gpr_projection = _compute_gpr_projection(df)
+    gov_score_stats = _compute_gov_score_stats(df)
+
     sector_models: dict[str, Any] = {}
     sector_diagnostics: dict[str, Any] = {}
     for sec in ["Defense", "Aviation", "Energy", "Industrials"]:
@@ -292,16 +326,20 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
         except Exception as exc:
             logger.warning("Sector elasticity skipped for %s: %s", sec, exc)
 
+    results["gpr_projection"] = gpr_projection
+    results["gov_score_stats"] = gov_score_stats
+    results["robustness_subsamples"] = robustness_subsamples
+
     if save:
         config.OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
         export_payload = dict(results)
         export_payload["sector_elasticities"] = sector_models
         export_payload["sector_diagnostics"] = sector_diagnostics
+        export_payload["max_completed_quarter"] = getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3")
         (config.OUTPUTS_DIR / "model_coefficients.json").write_text(
             json.dumps(export_payload, indent=2), encoding="utf-8"
         )
 
-        # Build publication-style Markdown regression table
         all_vars = [
             ("gpr_z", "Global GPR (Z-Score)"),
             ("gprt_z", "GPR Threats — GPRT (Z-Score)"),
@@ -336,11 +374,13 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
             "M4_ROIC_Shield": "(4) ROIC Shield",
             "M5_US_Governance_NLP": "(5) US 10-K Gov NLP",
         }
+        max_q_lbl = getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3")
         headers = ["Variable"] + [label_map[k] for k in model_keys]
         md_lines = [
-            "# Panel Fixed Effects Econometric Results (v2.1 — Strict 4Q TTM)",
+            f"# Panel Fixed Effects Econometric Results (v3.1 — Strict 4Q TTM & N/M Leverage Guard, Completed Quarters <= {max_q_lbl})",
             "",
             "*Estimation Method: Firm Fixed Effects | Standard Errors: Driscoll–Kraay (Bartlett kernel, bw = floor(T^(1/3)))*",
+            f"*Empirical GPR Projection: `gpr_z = {gpr_projection['w_gprt']:.4f}*gprt_z + {gpr_projection['w_gpra']:.4f}*gpra_z` (R² = {gpr_projection['r2']:.4f})*",
             "*Significance levels: *** p<0.01, ** p<0.05, * p<0.10*",
             "",
             "| " + " | ".join(headers) + " |",
@@ -366,24 +406,23 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
         md_lines.append("| **Firms** | " + " | ".join(str(results[k]["n_firms"]) for k in model_keys) + " |")
         md_lines.append("| **Within R²** | " + " | ".join(f"{results[k]['r2_within']:.3f}" for k in model_keys) + " |")
 
-        # Add Covariance Sensitivity Check for Flagship M4 ROIC Shield
         if "M4_ROIC_Shield" in results and results["M4_ROIC_Shield"].get("robustness_firm_clustered"):
             m4 = results["M4_ROIC_Shield"]
             fc = m4["robustness_firm_clustered"]
             md_lines += [
                 "",
-                "## Covariance Sensitivity Check — Model 4 (ROIC Shield)",
+                "## Covariance Sensitivity Check — Model 4 (ROIC Shield) & Model 5 (Experimental US Governance)",
                 "",
-                "| Key Regressor | Coefficient | Driscoll–Kraay SE (p-val) | Firm-Clustered SE (p-val) |",
+                "| Model & Regressor | Coefficient | Driscoll–Kraay SE (p-val) | Firm-Clustered SE (p-val) |",
                 "|---|---:|---:|---:|",
             ]
             for vk, vl in [
-                ("net_debt_to_ebitda_lag1", "Net Debt / EBITDA (t-1)"),
-                ("cash_ratio_lag1", "Cash Ratio (t-1)"),
-                ("gpr_x_lev", "GPR × Net Debt/EBITDA (t-1)"),
-                ("gpr_x_cash", "GPR × Cash Ratio (t-1)"),
-                ("brent_chg_10", "Brent Oil QoQ Surge (+10%)"),
-                ("tms29_regime", "TMS 29 Inflation Acct. Control"),
+                ("net_debt_to_ebitda_lag1", "M4: Net Debt / EBITDA (t-1)"),
+                ("cash_ratio_lag1", "M4: Cash Ratio (t-1)"),
+                ("gpr_x_lev", "M4: GPR × Net Debt/EBITDA (t-1)"),
+                ("gpr_x_cash", "M4: GPR × Cash Ratio (t-1)"),
+                ("brent_chg_10", "M4: Brent Oil QoQ Surge (+10%)"),
+                ("tms29_regime", "M4: TMS 29 Inflation Acct. Control"),
             ]:
                 if vk in m4["params"] and vk in fc["std_errors"]:
                     b = m4["params"][vk]
@@ -391,6 +430,52 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
                     fc_s, fc_p = fc["std_errors"][vk], fc["pvalues"][vk]
                     md_lines.append(
                         f"| **{vl}** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}) |"
+                    )
+            if "M5_US_Governance_NLP" in results and results["M5_US_Governance_NLP"].get("robustness_firm_clustered"):
+                m5 = results["M5_US_Governance_NLP"]
+                fc5 = m5["robustness_firm_clustered"]
+                if "gpr_x_gov" in m5["params"] and "gpr_x_gov" in fc5["std_errors"]:
+                    b = m5["params"]["gpr_x_gov"]
+                    dk_s, dk_p = m5["std_errors"]["gpr_x_gov"], m5["pvalues"]["gpr_x_gov"]
+                    fc_s, fc_p = fc5["std_errors"]["gpr_x_gov"], fc5["pvalues"]["gpr_x_gov"]
+                    md_lines.append(
+                        f"| **M5 (Experimental): GPR × 10-K Governance** | {b:+.3f} | {dk_s:.3f} (p={dk_p:.3f}{_stars(dk_p)}) | {fc_s:.3f} (p={fc_p:.3f}{_stars(fc_p)}) |"
+                    )
+
+        md_lines += [
+            "",
+            "## Subsample Robustness Checks — Sample Coverage Sensitivity (M4 ROIC & M3 EBITDA)",
+            "",
+            "| Specification | Sample | N (Firms) | GPR × Leverage (DK p / Clust p) | GPR × Cash (DK p / Clust p) | Within R² |",
+            "|---|---|---:|---:|---:|---:|",
+        ]
+        for mk, short_lbl in (("M4_ROIC_Shield", "M4 (ROIC)"), ("M3_BalanceSheet_Shield", "M3 (EBITDA)")):
+            if mk in results:
+                m_full = results[mk]
+                fc_f = m_full.get("robustness_firm_clustered") or {}
+                b_l = m_full["params"].get("gpr_x_lev", np.nan)
+                pl_dk = m_full["pvalues"].get("gpr_x_lev", np.nan)
+                pl_fc = fc_f.get("pvalues", {}).get("gpr_x_lev", np.nan)
+                b_c = m_full["params"].get("gpr_x_cash", np.nan)
+                pc_dk = m_full["pvalues"].get("gpr_x_cash", np.nan)
+                pc_fc = fc_f.get("pvalues", {}).get("gpr_x_cash", np.nan)
+                md_lines.append(
+                    f"| **{short_lbl}** | Full Sample | {m_full['n_obs']} ({m_full['n_firms']}) | "
+                    f"{b_l:+.3f} ({pl_dk:.3f} / {pl_fc:.3f}) | {b_c:+.3f} ({pc_dk:.3f} / {pc_fc:.3f}) | {m_full['r2_within']:.3f} |"
+                )
+            for sub_key in ("excl_ford", "high_coverage_balanced"):
+                sub_m = robustness_subsamples.get(mk, {}).get(sub_key)
+                if sub_m:
+                    fc_s = sub_m.get("robustness_firm_clustered") or {}
+                    b_l = sub_m["params"].get("gpr_x_lev", np.nan)
+                    pl_dk = sub_m["pvalues"].get("gpr_x_lev", np.nan)
+                    pl_fc = fc_s.get("pvalues", {}).get("gpr_x_lev", np.nan)
+                    b_c = sub_m["params"].get("gpr_x_cash", np.nan)
+                    pc_dk = sub_m["pvalues"].get("gpr_x_cash", np.nan)
+                    pc_fc = fc_s.get("pvalues", {}).get("gpr_x_cash", np.nan)
+                    md_lines.append(
+                        f"| **{short_lbl}** | {sub_m['subsample_label']} | {sub_m['n_obs']} ({sub_m['n_firms']}) | "
+                        f"{b_l:+.3f} ({pl_dk:.3f} / {pl_fc:.3f}) | {b_c:+.3f} ({pc_dk:.3f} / {pc_fc:.3f}) | {sub_m['r2_within']:.3f} |"
                     )
 
         (config.OUTPUTS_DIR / "regression_results.md").write_text("\n".join(md_lines), encoding="utf-8")

@@ -385,6 +385,11 @@ US_GAAP_STOCK_TAGS = {
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     ],
     "retained_earnings": ["RetainedEarningsAccumulatedDeficit"],
+    "total_debt_combined": [
+        "DebtAndCapitalLeaseObligations",
+        "DebtLongtermAndShorttermCombinedAmount",
+        "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+    ],
 }
 
 
@@ -406,10 +411,33 @@ def fetch_sec_cik_map() -> dict[str, int]:
     return cik_map
 
 
+def map_sec_end_date_to_quarter(dt_end: pd.Timestamp) -> str:
+    """
+    Map SEC period end date to its true calendar quarter.
+    Handles 52/53-week fiscal calendars (e.g., Nucor Corp ending Q3 on Oct 3 or Q1 on Apr 4)
+    by snapping dates in the first `FISCAL_CALENDAR_SNAP_DAYS` (7) days of Jan/Apr/Jul/Oct
+    back to the preceding calendar quarter instead of shifting them forward by +1 quarter.
+    """
+    snap_days = getattr(config, "FISCAL_CALENDAR_SNAP_DAYS", 7)
+    if dt_end.month in (1, 4, 7, 10) and dt_end.day <= snap_days:
+        dt_adj = dt_end - pd.Timedelta(days=snap_days + 3)
+        return dt_adj.to_period("Q").strftime("%YQ%q")
+    return dt_end.to_period("Q").strftime("%YQ%q")
+
+
+def _map_sec_fy_year(dt_end: pd.Timestamp) -> int:
+    """Map 52/53-week fiscal year end date (e.g., Jan 1–7) to its true fiscal year."""
+    snap_days = getattr(config, "FISCAL_CALENDAR_SNAP_DAYS", 7)
+    if dt_end.month == 1 and dt_end.day <= snap_days:
+        return int(dt_end.year - 1)
+    return int(dt_end.year)
+
+
 def _extract_us_flow_series(us_gaap: dict[str, Any], tags: list[str]) -> dict[str, float]:
     """Extract exact standalone quarterly flows (70–110d) and derive Q4 = FY - (Q1+Q2+Q3)."""
     quarterly: dict[str, tuple[str, float]] = {}
     annual_by_year: dict[int, tuple[str, float]] = {}
+    max_q = getattr(config, "MAX_COMPLETED_QUARTER", f"{config.END_YEAR}Q4")
 
     for priority_idx, tag in enumerate(tags):
         if tag not in us_gaap:
@@ -427,7 +455,7 @@ def _extract_us_flow_series(us_gaap: dict[str, Any], tags: list[str]) -> dict[st
                 dt_end = pd.Timestamp(end_s)
             except Exception:
                 continue
-            if dt_end.year < config.START_YEAR - 1 or dt_end.year > config.END_YEAR:
+            if dt_end.year < config.START_YEAR - 1 or dt_end.year > config.END_YEAR + 1:
                 continue
 
             days = (dt_end - dt_start).days
@@ -435,11 +463,11 @@ def _extract_us_flow_series(us_gaap: dict[str, Any], tags: list[str]) -> dict[st
             rank_key = f"{99 - priority_idx:02d}_{filed}"
 
             if 70 <= days <= 110:
-                q_str = dt_end.to_period("Q").strftime("%YQ%q")
+                q_str = map_sec_end_date_to_quarter(dt_end)
                 if q_str not in quarterly or rank_key > quarterly[q_str][0]:
                     quarterly[q_str] = (rank_key, float(val))
             elif 335 <= days <= 395 and form.startswith("10-K"):
-                fy_yr = dt_end.year
+                fy_yr = _map_sec_fy_year(dt_end)
                 if fy_yr not in annual_by_year or rank_key > annual_by_year[fy_yr][0]:
                     annual_by_year[fy_yr] = (rank_key, float(val))
 
@@ -451,12 +479,16 @@ def _extract_us_flow_series(us_gaap: dict[str, Any], tags: list[str]) -> dict[st
             if all(v is not None for v in (q1, q2, q3)):
                 out[q4_key] = fy_val - (q1 + q2 + q3)
 
-    return {q: v for q, v in out.items() if config.START_YEAR <= int(q[:4]) <= config.END_YEAR}
+    return {
+        q: v for q, v in out.items()
+        if config.START_YEAR <= int(q[:4]) <= config.END_YEAR and q <= max_q
+    }
 
 
 def _extract_us_stock_series(us_gaap: dict[str, Any], tags: list[str]) -> dict[str, float]:
     """Extract end-of-quarter balance sheet (instant) values from SEC companyfacts."""
     stocks: dict[str, tuple[str, float]] = {}
+    max_q = getattr(config, "MAX_COMPLETED_QUARTER", f"{config.END_YEAR}Q4")
     for priority_idx, tag in enumerate(tags):
         if tag not in us_gaap:
             continue
@@ -472,9 +504,11 @@ def _extract_us_stock_series(us_gaap: dict[str, Any], tags: list[str]) -> dict[s
                 dt_end = pd.Timestamp(end_s)
             except Exception:
                 continue
-            if dt_end.year < config.START_YEAR or dt_end.year > config.END_YEAR:
+            if dt_end.year < config.START_YEAR or dt_end.year > config.END_YEAR + 1:
                 continue
-            q_str = dt_end.to_period("Q").strftime("%YQ%q")
+            q_str = map_sec_end_date_to_quarter(dt_end)
+            if not (config.START_YEAR <= int(q_str[:4]) <= config.END_YEAR and q_str <= max_q):
+                continue
             filed = str(fact.get("filed", ""))
             rank_key = f"{99 - priority_idx:02d}_{filed}"
             if q_str not in stocks or rank_key > stocks[q_str][0]:
@@ -512,7 +546,7 @@ def parse_sec_companyfacts(facts_json: dict[str, Any], comp: dict[str, Any]) -> 
 
         st_d = metric_series["short_term_debt"].get(q, np.nan)
         lt_d = metric_series["long_term_debt"].get(q, np.nan)
-        tot_debt = np.nansum([st_d, lt_d]) if (pd.notna(st_d) or pd.notna(lt_d)) else np.nan
+        tot_debt = np.nansum([st_d, lt_d]) if (pd.notna(st_d) or pd.notna(lt_d)) else metric_series.get("total_debt_combined", {}).get(q, np.nan)
 
         eq = metric_series["equity"].get(q, np.nan)
         tl = metric_series["total_liabilities"].get(q, np.nan)
@@ -658,7 +692,10 @@ def build_financial_panel(macro_q: pd.DataFrame, reuse_cached_nlp: bool = False)
         panel["geo_risk_disclosure"] = np.nan
         panel["resilience_gov_score"] = np.nan
 
-    panel = panel.merge(macro_q, on="quarter", how="left")
+    max_q = getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3")
+    panel = panel[panel["quarter"] <= max_q].copy()
+    macro_q_cut = macro_q[macro_q["quarter"] <= max_q].copy()
+    panel = panel.merge(macro_q_cut, on="quarter", how="left")
     save_df(panel, config.DATA_PROCESSED, "raw_financial_panel", index=False)
     logger.info("Saved raw_financial_panel (%d firm-quarters across %d firms)", len(panel), panel["ticker"].nunique())
     return panel
