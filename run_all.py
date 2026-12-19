@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine (v3.2) — Master Pipeline Orchestrator
+GeoFin Resilience Engine (v3.3) — Master Pipeline Orchestrator
 Usage:
     python run_all.py --live       # Fetch fresh 2016–2026 GPR, FRED, BIST & SEC EDGAR data and run full analysis
     python run_all.py --recompute  # Re-run metrics, event study, econometrics & charts on cached live data (~5s)
@@ -29,7 +29,7 @@ logger = logging.getLogger("GeoFin")
 def write_run_summary(panel, event_panel, reg_results, saved_charts, chart_dir, is_demo: bool) -> None:
     mode_tag = "LIVE EMPIRICAL RUN (2016–2026)" if not is_demo else "SYNTHETIC DEMO TEST RUN (DO NOT PUBLISH)"
     summary_lines = [
-        f"# GeoFin Resilience Engine v3.2 — Run Summary ({mode_tag})",
+        f"# GeoFin Resilience Engine v3.3 — Run Summary ({mode_tag})",
         "",
         f"- **Panel Observations:** {len(panel)} firm-quarters across {panel['ticker'].nunique()} companies (Strict 4Q TTM)",
         f"- **Event Study Rows:** {len(event_panel)} firm-event-day observations (with BH FDR & Bonferroni corrections)",
@@ -50,10 +50,10 @@ def write_run_summary(panel, event_panel, reg_results, saved_charts, chart_dir, 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="GeoFin Resilience Engine v3.2 Pipeline")
+    parser = argparse.ArgumentParser(description="GeoFin Resilience Engine v3.3 Pipeline")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--live", action="store_true", help="Fetch real live 2016-2026 market, macro, BIST & SEC data")
-    mode.add_argument("--recompute", action="store_true", help="Re-run v3.2 metrics, econometrics, event study & charts on cached live data")
+    mode.add_argument("--recompute", action="store_true", help="Re-run v3.3 metrics, econometrics, event study & charts on cached live data")
     mode.add_argument("--demo", action="store_true", help="Run offline test pipeline with synthetic preview data")
     args = parser.parse_args()
 
@@ -71,7 +71,7 @@ def main() -> None:
         chart_dir = config.VISUALS_DIR
         is_demo = False
     elif args.recompute:
-        logger.info("=== STARTING v3.2 RECOMPUTE ON CACHED LIVE DATA ===")
+        logger.info("=== STARTING v3.3 RECOMPUTE ON CACHED LIVE DATA ===")
         macro_q = load_df(config.DATA_PROCESSED, "macro_quarterly")
         prices = load_df(config.DATA_PROCESSED, "prices_daily", index_col=0, parse_dates=True)
         raw_panel = load_df(config.DATA_PROCESSED, "raw_financial_panel")
@@ -90,11 +90,6 @@ def main() -> None:
 
     logger.info("[Step 2/4] Running MacKinlay (1997) Holiday-Aligned Event Study + Multiple Testing...")
     event_panel, _ = run_event_study(prices, save=(not is_demo))
-    if not is_demo and (config.OUTPUTS_DIR / 'event_study_firm_cars.csv').exists():
-        from app.analytics_engine import compute_event_portfolio_robustness
-        import pandas as _pd
-        _ep_rob = compute_event_portfolio_robustness(_pd.read_csv(config.OUTPUTS_DIR / 'event_study_firm_cars.csv'))
-        _ep_rob.to_csv(config.OUTPUTS_DIR / 'event_study_portfolio_robustness.csv', index=False)
 
     logger.info("[Step 3/4] Estimating Fixed Effects Panel Econometric Models (M1–M5 + Robustness)...")
     reg_results = run_panel_regressions(panel, save=(not is_demo))
@@ -103,6 +98,10 @@ def main() -> None:
     saved_charts = generate_all_charts(macro_q, panel, event_panel, reg_results, out_dir=chart_dir, is_demo=is_demo)
 
     write_run_summary(panel, event_panel, reg_results, saved_charts, chart_dir, is_demo=is_demo)
+    if not is_demo:
+        from src.provenance import build_data_manifest
+        build_data_manifest(save=True)
+        logger.info('Provenance manifest -> %s', config.OUTPUTS_DIR / 'data_manifest.json')
 
     logger.info("=== PIPELINE COMPLETED SUCCESSFULLY ===")
     logger.info("Regression table -> %s", config.OUTPUTS_DIR / "regression_results.md")

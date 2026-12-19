@@ -1,5 +1,5 @@
 """
-Macro & Geopolitical Risk Data Fetcher (Zero Paid API Keys Required)
+Macro & Geopolitical Risk Data Fetcher (v3.3 — Zero Paid API Keys Required)
 Sources:
   1. Caldara & Iacoviello (2022, updated 2026) GPR Index (GPR, GPRT, GPRA, GPRC_TUR, GPRC_USA)
   2. Federal Reserve Economic Data (FRED) direct CSV endpoints (Brent, VIX, US10Y, DXY)
@@ -27,13 +27,14 @@ def download_gpr_monthly(save_path: Path | None = None) -> pd.DataFrame:
     logger.info("Downloading monthly GPR index from %s", config.GPR_MONTHLY_URL)
     resp = requests.get(config.GPR_MONTHLY_URL, timeout=45)
     resp.raise_for_status()
+    save_path.parent.mkdir(parents=True, exist_ok=True)
     save_path.write_bytes(resp.content)
 
     raw = pd.read_excel(io.BytesIO(resp.content))
     date_col = next((c for c in raw.columns if str(c).strip().lower() in ("month", "date")), raw.columns[0])
     df = raw.copy()
     df["date"] = pd.to_datetime(df[date_col], errors="coerce")
-    df = df.dropna(subset=["date"]).sort_values("date")
+    df = df.dropna(subset=["date"]).sort_values("date").drop_duplicates(subset=["date"], keep="last")
 
     col_map = {}
     for col in df.columns:
@@ -69,7 +70,7 @@ def download_fred_series(series_id: str, col_name: str) -> pd.DataFrame:
     df = df.rename(columns={df.columns[0]: "date", df.columns[1]: col_name})
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
     df[col_name] = pd.to_numeric(df[col_name], errors="coerce")
-    df = df.dropna(subset=["date"]).sort_values("date")
+    df = df.dropna(subset=["date"]).sort_values("date").drop_duplicates(subset=["date"], keep="last")
     df = df[(df["date"] >= config.START_DATE) & (df["date"] <= config.END_DATE)]
     return df
 

@@ -1,7 +1,7 @@
 """
-Publication-Grade Visualization Suite (Economist / McKinsey Editorial Style, v3.2)
+Publication-Grade Visualization Suite (Economist / McKinsey Editorial Style, v3.3)
 Produces 5 high-resolution (300 DPI) figures with smart label placement for GitHub & LinkedIn.
-v3.2: Synchronizes Charts 4 & 5 directly with empirical Model 4 (ROIC Shield) coefficients and
+v3.3: Synchronizes Charts 4 & 5 directly with empirical Model 4 (ROIC Shield) coefficients and
 eliminates legend/label overlap on Chart 1.
 """
 
@@ -47,7 +47,7 @@ def _add_editorial_chrome(fig, title: str, subtitle: str, source: str, is_demo: 
     ])
     fig.text(0.09, 0.90, title, fontsize=14, fontweight="bold", color=config.PALETTE["navy"])
     fig.text(0.09, 0.855, subtitle, fontsize=10, color=config.PALETTE["muted_text"])
-    footer = f"Source: {source}" + ("  |  [SYNTHETIC TEST PREVIEW — RUN --live FOR REAL DATA]" if is_demo else "  |  GeoFin Resilience Engine (v3.2)")
+    footer = f"Source: {source}" + ("  |  [SYNTHETIC TEST PREVIEW — RUN --live FOR REAL DATA]" if is_demo else "  |  GeoFin Resilience Engine (v3.3)")
     fig.text(0.09, 0.03, footer, fontsize=8, color=config.PALETTE["muted_text"])
     if is_demo:
         fig.text(0.5, 0.5, "SYNTHETIC DEMO PREVIEW\nRun python run_all.py --live", fontsize=22,
@@ -344,5 +344,5 @@ def generate_all_charts(
     plt.close(fig)
     saved.append(p5)
 
-    logger.info("Generated %d editorial charts in %s (v3.2)", len(saved), out_dir)
+    logger.info("Generated %d editorial charts in %s (v3.3)", len(saved), out_dir)
     return saved

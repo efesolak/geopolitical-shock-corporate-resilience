@@ -1,5 +1,5 @@
 """
-MacKinlay (1997) Market Model Event Study Engine (v2.1 — Holiday-Aligned + Multiple Testing)
+MacKinlay (1997) Market Model Event Study Engine (v3.3 — Holiday-Aligned, Multiple Testing & n=6 Portfolio Clustering)
 Measures short-horizon abnormal market pricing [-5, +20 trading days] across 6 verified
 geopolitical & geo-economic shocks (2018–2026) for 8 BIST vs. 8 US/Global peers.
 
@@ -57,6 +57,35 @@ def bonferroni_adjust(pvals: pd.Series) -> pd.Series:
         return pd.Series(np.full_like(arr, np.nan), index=pvals.index)
     out = np.where(valid_mask, np.clip(arr * m, 0.0, 1.0), np.nan)
     return pd.Series(out, index=pvals.index)
+
+
+
+
+def compute_event_portfolio_robustness(firm_ev_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Kolari & Pynnönen (2010) event-date cross-sectional clustering check:
+    Collapses same-day sector-market firms into equal-weighted portfolios (n=6 independent events)
+    and tests H0: Mean Portfolio CAR = 0 across all three windows.
+    """
+    if firm_ev_df is None or firm_ev_df.empty:
+        return pd.DataFrame()
+    port = firm_ev_df.groupby(["event_id", "sector", "market"], as_index=False)[["car_m5_m1", "car_m1_p5", "car_0_p20"]].mean()
+    rows = []
+    for (sec, mkt), grp in port.groupby(["sector", "market"]):
+        row: dict = {"sector": sec, "market": mkt, "n_events": int(len(grp))}
+        for col, tag in (("car_m5_m1", "m5_m1"), ("car_m1_p5", "m1_p5"), ("car_0_p20", "0_p20")):
+            vals = grp[col].dropna()
+            if len(vals) >= 2:
+                t_s, p_v = stats.ttest_1samp(vals, 0.0)
+                row[f"port_car_{tag}"] = round(float(vals.mean()), 2)
+                row[f"port_t_{tag}"] = round(float(t_s), 2)
+                row[f"port_p_{tag}"] = round(float(p_v), 4)
+            else:
+                row[f"port_car_{tag}"] = np.nan
+                row[f"port_t_{tag}"] = np.nan
+                row[f"port_p_{tag}"] = np.nan
+        rows.append(row)
+    return pd.DataFrame(rows).sort_values(["market", "sector"]).reset_index(drop=True)
 
 
 def run_event_study(
@@ -187,6 +216,8 @@ def run_event_study(
         firm_ev_df.to_csv(config.OUTPUTS_DIR / "event_study_firm_cars.csv", index=False)
         event_summary.to_csv(config.OUTPUTS_DIR / "event_study_sector_summary.csv", index=False)
         by_event_summary.to_csv(config.OUTPUTS_DIR / "event_study_by_event_summary.csv", index=False)
-        logger.info("Saved event study results + BH/Bonferroni summaries (%d rows)", len(event_panel))
+        port_rob = compute_event_portfolio_robustness(firm_ev_df)
+        port_rob.to_csv(config.OUTPUTS_DIR / "event_study_portfolio_robustness.csv", index=False)
+        logger.info("Saved event study results + BH/Bonferroni + n=6 portfolio summaries (%d rows)", len(event_panel))
 
     return event_panel, event_summary

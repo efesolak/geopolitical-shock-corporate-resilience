@@ -1,5 +1,5 @@
 """
-Panel Econometrics Engine (v3.2 Final — Two-Way FE, Small-Cluster t(G-1), LOFO & Zero-Overlap Suite)
+Panel Econometrics Engine (v3.3 Audit-Hardened — Two-Way FE, Small-Cluster t(G-1), LOFO & Zero-Overlap Suite)
 Primary: linearmodels.PanelOLS with Driscoll–Kraay (Bartlett kernel) standard errors.
 Secondary (exact): Native NumPy Driscoll–Kraay (Bartlett kernel, bw=floor(T^(1/3))) supporting both
 One-Way (Firm FE) and Two-Way (Firm + Quarter FE) specifications.
@@ -322,7 +322,7 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
     df["gpr_x_export"] = df["gpr_z"] * df["export_share_est"]
     df["gprc_tur_x_bist"] = df["gprc_tur_z"] * df["is_bist"]
     df["vix_z"] = (df["vix"] - df["vix"].mean()) / (df["vix"].std() or 1.0)
-    df["brent_chg_10"] = df["brent_qoq_pct"].fillna(0.0) / 10.0
+    df["brent_chg_10"] = df["brent_qoq_pct"] / 10.0
 
     if "net_debt_to_cap_lag1" in df.columns:
         df["gpr_x_nd_cap"] = df["gpr_z"] * df["net_debt_to_cap_lag1"]
@@ -399,6 +399,8 @@ def run_panel_regressions(panel: pd.DataFrame, save: bool = True) -> dict[str, A
         ("stock_leverage_twoway", "Pure Stock Leverage (Net Debt/Cap, Two-Way FE)", "roic",
          ["net_debt_to_cap_lag1", "cash_ratio_lag1", "gpr_x_nd_cap", "gpr_x_cash", "tms29_regime"], "gpr_x_nd_cap", True),
         ("quarterly_roic_twoway", "Standalone Quarterly ROIC (Zero TTM Overlap, Two-Way FE)", "roic_q_ann",
+         ["net_debt_to_ebitda_lag1", "cash_ratio_lag1", "gpr_x_lev", "gpr_x_cash", "tms29_regime"], "gpr_x_lev", True),
+        ("avg_ic_roic_twoway", "Average Invested Capital ROIC (Two-Way FE)", "roic_avg_ic",
          ["net_debt_to_ebitda_lag1", "cash_ratio_lag1", "gpr_x_lev", "gpr_x_cash", "tms29_regime"], "gpr_x_lev", True),
         ("lag4_leverage_twoway", "4-Quarter Lagged Leverage (t-4, Zero Overlap, Two-Way FE)", "roic",
          ["net_debt_to_ebitda_lag4", "cash_ratio_lag4", "gpr_x_lev_lag4", "gpr_x_cash_lag4", "tms29_regime"], "gpr_x_lev_lag4", True),
@@ -503,7 +505,7 @@ def _write_regression_markdown(
     max_q_lbl = getattr(config, "MAX_COMPLETED_QUARTER", "2026Q3")
     headers = ["Variable"] + [label_map[k] for k in model_keys]
     md_lines = [
-        f"# Panel Fixed Effects Econometric Results (v3.2 Final — IAS-21 TMS 29, Clean IC, N/M Guard, <= {max_q_lbl})",
+        f"# Panel Fixed Effects Econometric Results (v3.3 Audit-Hardened — IAS-21 TMS 29, Clean IC, N/M Guard, <= {max_q_lbl})",
         "",
         "*Estimation: Firm FE & Two-Way (Firm + Quarter) FE | SE: Driscoll–Kraay (Bartlett, bw=floor(T^(1/3))) & Small-Cluster Firm-Clustered t(df=G-1)*",
         f"*Empirical GPR Projection: `gpr_z = {gpr_projection['w_gprt']:.4f}*gprt_z + {gpr_projection['w_gpra']:.4f}*gpra_z` (R² = {gpr_projection['r2']:.4f})*",
@@ -601,7 +603,7 @@ def _write_regression_markdown(
         "| Diagnostic Test | N (Firms) | Target Interaction Coef | DK p-val | Small-Cluster t p-val | Within R² |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    for zo_key in ("stock_leverage_twoway", "quarterly_roic_twoway", "lag4_leverage_twoway"):
+    for zo_key in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "lag4_leverage_twoway"):
         zr = zero_overlap_checks.get(zo_key)
         if zr:
             tv = zr["target_var"]
@@ -632,7 +634,7 @@ def _write_regression_markdown(
         "",
         "*Methodological Limitations Disclosure: (1) Sample of 16 surviving large-cap BIST/US peers entails survivorship bias (estimated distress represents a lower bound); "
         "(2) 4Q TTM ROIC(t) and lag-1 Net Debt/EBITDA(t-1) share 3 overlapping quarters—hence pure stock leverage, standalone quarterly ROIC, and lag-4 diagnostics are reported side-by-side above; "
-        "(3) Event study estimation windows [-250, -30] for 2023Q4 Middle East and 2024Q1 Red Sea shocks partially overlap, and firm-level CARs are cross-checked with event-date portfolio collapsing (n=6).*",
+        "(3) Event study estimation windows [-150, -30] for 2023Q4 Middle East and 2024Q1 Red Sea shocks partially overlap, and firm-level CARs are cross-checked with event-date portfolio collapsing (n=6).*",
     ]
 
     (config.OUTPUTS_DIR / "regression_results.md").write_text("\n".join(md_lines), encoding="utf-8")

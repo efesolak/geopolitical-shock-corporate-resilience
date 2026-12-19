@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.0 — Domain Intelligence Metadata
+GeoFin Resilience Engine v3.3 — Domain Intelligence Metadata
 Provides structured qualitative exposure metadata for all 16 companies, 6 global geopolitical
 chokepoints, and departmental boardroom strategy rules.
 Every qualitative note explicitly discloses its source, date, and confidence level so structural
@@ -183,8 +183,8 @@ COMPANY_PROFILES: dict[str, dict[str, Any]] = {
         "trade_restrictions": {"en": "Net structural beneficiary of US steel import tariffs (Section 232 / EO 14257), which support domestic steel spreads", "tr": "Yurtiçi çelik makasını destekleyen ABD çelik ithalat tarifelerinden (Section 232 / EO 14257) yapısal fayda sağlar"},
         "supply_chain": {"en": "Domestic US ferrous scrap network (David J. Joseph Co.) and direct-reduced iron (DRI) facilities", "tr": "Yurtiçi ABD demir hurda ağı ve doğrudan indirgenmiş demir (DRI) tesisleri"},
         "energy_raw": {"en": "Electric-arc furnaces (EAF) rely on US electricity & natural gas rather than seaborne coking coal", "tr": "Elektrik ark ocakları (EAF) deniz yolu kömür yerine ABD elektriği ve doğal gazına dayanır"},
-        "resilience_levers": {"en": "Highly variable cost structure, fortress low leverage, circular EAF low-carbon advantage, 43/43 clean quarters in v2.2", "tr": "Yüksek değişken maliyet esnekliği, düşük borçlu zırhlı bilanço, düşük karbonlu EAF avantajı (v2.2'de 43/43 temiz çeyrek)"},
-        "source": "Nucor Corp SEC Form 10-K (52/53-week fiscal calendar aligned in v2.2)",
+        "resilience_levers": {"en": "Highly variable cost structure, fortress low leverage, circular EAF low-carbon advantage, 43/43 clean quarters (52/53-week calendar aligned)", "tr": "Yüksek değişken maliyet esnekliği, düşük borçlu zırhlı bilanço, düşük karbonlu EAF avantajı (52/53-haftalık takvim hizalı 43/43 temiz çeyrek)"},
+        "source": "Nucor Corp SEC Form 10-K (52/53-week fiscal calendar aligned)",
         "as_of": "2026Q3",
         "confidence": {"en": "Verified SEC 10-K", "tr": "Doğrulanmış SEC 10-K"},
     },
@@ -349,10 +349,22 @@ def build_departmental_actions(
     rate_shock_bps: float,
     usdtry_chg: float,
     lang: str = "en",
+    bundle: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
-    """Generate structured, evidence-linked boardroom actions across 5 corporate functions."""
+    """Generate structured, evidence-linked boardroom actions dynamically tied to live v3.3 model results."""
     is_tr = str(lang).lower().startswith("tr")
     actions: list[dict[str, str]] = []
+
+    # Dynamically extract live M4 Two-Way FE & M2 estimates (fallback to locked v3.3 live values)
+    m4_tw = (bundle or {}).get("m4_twoway") or (bundle or {}).get("m4") or {}
+    m4_meta = (bundle or {}).get("meta", {}).get("M4_TW") or (bundle or {}).get("meta", {}).get("M4") or {}
+    b_lev = float(m4_tw.get("gpr_x_lev", -0.874))
+    p_lev_dk = float(m4_meta.get("pvalues", {}).get("gpr_x_lev", 0.016))
+    p_lev_fc = float(m4_meta.get("fc_pvalues", {}).get("gpr_x_lev", 0.026))
+
+    m2_blk = (bundle or {}).get("m2") or {}
+    b_tr = float(m2_blk.get("params", {}).get("gprc_tur_x_bist", -1.498))
+    p_tr = float(m2_blk.get("pvalues", {}).get("gprc_tur_x_bist", 0.052))
 
     # 1. Finance
     if net_debt_ebitda > 2.5 or rate_shock_bps >= 300:
@@ -369,9 +381,9 @@ def build_departmental_actions(
                 f"Net Debt/EBITDA={net_debt_ebitda:.1f}x, Rates={rate_shock_bps:+.0f} bps"
             ),
             "basis": (
-                "Model 4 Ampirik (GPR×Kaldıraç=-0.698**, p=0.031 DK / 0.028 Kümeli) + Borç Servisi Özdeşliği"
+                f"İki Yönlü FE Model 4 (GPR×Kaldıraç={b_lev:+.3f}**, DK p={p_lev_dk:.3f} / Kümeli t p={p_lev_fc:.3f}) + Borç Servisi Özdeşliği"
                 if is_tr else
-                "Model 4 Empirical (GPR×Lev=-0.698**, p=0.031 DK / 0.028 Clust) + Debt-Service Identity"
+                f"Two-Way FE Model 4 (GPR×Lev={b_lev:+.3f}**, DK p={p_lev_dk:.3f} / Clust t p={p_lev_fc:.3f}) + Debt-Service Identity"
             ),
         })
     else:
@@ -383,7 +395,11 @@ def build_departmental_actions(
                 "Preserve low-leverage firepower, renew committed multi-currency credit lines, and keep counter-cyclical M&A optionality open."
             ),
             "trigger": f"Net Borç/FAVÖK={net_debt_ebitda:.1f}x (<2.5x)" if is_tr else f"Net Debt/EBITDA={net_debt_ebitda:.1f}x (<2.5x)",
-            "basis": "Model 4 Ampirik Bilanço Kalkanı" if is_tr else "Model 4 Empirical Balance-Sheet Shield",
+            "basis": (
+                f"İki Yönlü FE Model 4 Kaldıraç Kalkanı (GPR×Kaldıraç={b_lev:+.3f}**, p={p_lev_dk:.3f})"
+                if is_tr else
+                f"Two-Way FE Model 4 Leverage Shield (GPR×Lev={b_lev:+.3f}**, p={p_lev_dk:.3f})"
+            ),
         })
 
     # 2. Procurement
@@ -396,7 +412,7 @@ def build_departmental_actions(
                 "Layer 40–60% energy/commodity hedges via collars or swaps; qualify secondary suppliers for fuel- and metal-intensive inputs."
             ),
             "trigger": f"Brent Petrol Şoku={oil_chg:+.0f}%" if is_tr else f"Brent Oil Shock={oil_chg:+.0f}%",
-            "basis": "Model 4 Petrol Duyarlılığı & Havacılık/Enerji Olay Çalışması" if is_tr else "Model 4 Oil Sensitivity & Aviation/Energy Event Study",
+            "basis": "Havacılık/Enerji Olay Çalışması (Portföy p=0.042) & Katman 2 Enerji Kalibrasyonu" if is_tr else "Aviation/Energy Event Study (Portfolio p=0.042) & Layer 2 Energy Calibration",
         })
     else:
         actions.append({
@@ -446,11 +462,7 @@ def build_departmental_actions(
             if is_tr else
             "Embed energy, freight, and FX pass-through escalation clauses into B2B contracts; cap unindexed fixed-price commitments."
         ),
-        "trigger": (
-            f"Petrol={oil_chg:+.0f}%, USD/TRY={usdtry_chg:+.0f}%"
-            if is_tr else
-            f"Oil={oil_chg:+.0f}%, USD/TRY={usdtry_chg:+.0f}%"
-        ),
+        "trigger": f"Petrol={oil_chg:+.0f}%, USD/TRY={usdtry_chg:+.0f}%" if is_tr else f"Oil={oil_chg:+.0f}%, USD/TRY={usdtry_chg:+.0f}%",
         "basis": "Marj Koruma & Kur Geçişkenliği Kalibrasyonu" if is_tr else "Margin Protection & FX Pass-Through Calibration",
     })
 
@@ -464,7 +476,11 @@ def build_departmental_actions(
                 "Lift hard-currency export share above 40% to dilute regional risk (`GPRC_TUR`); integrate EU CBAM and US tariff compliance into quarterly board stress tests."
             ),
             "trigger": f"İhracat Payı=%{export_share*100:.0f}, USD/TRY={usdtry_chg:+.0f}%" if is_tr else f"Export Share={export_share*100:.0f}%, USD/TRY={usdtry_chg:+.0f}%",
-            "basis": "Model 2 Ampirik (GPRC_TUR×BIST=-1.851**, p=0.012)" if is_tr else "Model 2 Empirical (GPRC_TUR×BIST=-1.851**, p=0.012)",
+            "basis": (
+                f"Model 2 Ampirik (GPRC_TUR×BIST={b_tr:+.3f}**, DK p={p_tr:.3f})"
+                if is_tr else
+                f"Model 2 Empirical (GPRC_TUR×BIST={b_tr:+.3f}**, DK p={p_tr:.3f})"
+            ),
         })
     else:
         actions.append({

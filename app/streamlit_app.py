@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.2 Final — Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform
+GeoFin Resilience Engine v3.3 Final — Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform
 Run with: streamlit run app/streamlit_app.py
 """
 
@@ -102,7 +102,7 @@ def run_app() -> None:
     import plotly.graph_objects as go
     import streamlit as st
 
-    st.set_page_config(page_title="GeoFin Resilience Engine v3.2 | Financial Intelligence & Risk Platform", page_icon="🛡️", layout="wide")
+    st.set_page_config(page_title="GeoFin Resilience Engine v3.3 | Financial Intelligence & Risk Platform", page_icon="🛡️", layout="wide")
 
     @st.cache_data(ttl=300)
     def _cached_workspace() -> dict[str, Any]:
@@ -196,11 +196,13 @@ def run_app() -> None:
         with st.expander(t("sb_l2_hdr", lang), expanded=False):
             l2_float_pct = st.slider(t("sb_l2_float", lang), 0, 100, int(round(sec_cal_def["floating_debt_share"] * 100)), 5)
             l2_nwc_pct = st.slider(t("sb_l2_nwc", lang), 10, 100, int(round(sec_cal_def["nwc_cogs_factor"] * 100)), 5)
+            l2_oil_s = st.slider(t("sb_l2_oil", lang), -0.50, 0.50, float(sec_cal_def["oil_to_ebitda_per_10pct"]), 0.02)
             l2_freight_s = st.slider(t("sb_l2_freight", lang), -0.60, 0.0, float(sec_cal_def["freight_to_ebitda_per_10pct"]), 0.02)
             l2_demand_s = st.slider(t("sb_l2_demand", lang), 0.20, 2.50, float(sec_cal_def["demand_to_ebitda_per_10pct"]), 0.05)
         custom_ops = {
             "floating_debt_share": l2_float_pct / 100.0,
             "nwc_cogs_factor": l2_nwc_pct / 100.0,
+            "oil_to_ebitda_per_10pct": l2_oil_s,
             "freight_to_ebitda_per_10pct": l2_freight_s,
             "demand_to_ebitda_per_10pct": l2_demand_s,
         }
@@ -236,7 +238,7 @@ def run_app() -> None:
     )
     custom_shocks = dict(dgprt=dgprt, dgpra=dgpra, oil_chg=oil_chg, usdtry_chg=usdtry_chg, freight_chg=freight_chg, rate_shock_bps=rate_shock_bps, export_demand_chg=export_demand_chg, supply_delay_days=supply_delay_days)
     three_case_df = build_three_case_comparison(bundle, base_params_for_3case, custom_shocks)
-    dept_actions = build_departmental_actions(oil_chg=oil_chg, net_debt_ebitda=net_debt_ebitda, cash_ratio=cash_ratio, export_share=export_share, supply_delay_days=supply_delay_days, rate_shock_bps=rate_shock_bps, usdtry_chg=usdtry_chg, lang=lang)
+    dept_actions = build_departmental_actions(oil_chg=oil_chg, net_debt_ebitda=net_debt_ebitda, cash_ratio=cash_ratio, export_share=export_share, supply_delay_days=supply_delay_days, rate_shock_bps=rate_shock_bps, usdtry_chg=usdtry_chg, lang=lang, bundle=bundle)
     sel_reliability = build_data_reliability_indicator(panel, quality, sel_ticker, max_cutoff=max_q, lang=lang) if sel_ticker else None
     exec_summary = generate_executive_summary(entity_label=entity_sel, base_ent=base_ent, sim_result=sim, actions=dept_actions, reliability=sel_reliability, bundle=bundle, lang=lang)
 
@@ -248,7 +250,7 @@ def run_app() -> None:
     )
     ebitda_sens = compute_ebitda_oil_freight_sensitivity(
         bundle, sector_choice=sector_choice, dgpr=sim["dgpr"], net_debt_ebitda=net_debt_ebitda,
-        cash_ratio=cash_ratio, export_share=export_share, strict_sig_filter=strict_sig_filter, freight_sens=custom_ops["freight_to_ebitda_per_10pct"],
+        cash_ratio=cash_ratio, export_share=export_share, strict_sig_filter=strict_sig_filter, freight_sens=custom_ops["freight_to_ebitda_per_10pct"], oil_sens=custom_ops["oil_to_ebitda_per_10pct"],
     )
 
     tab_stress, tab_company, tab_crises, tab_map, tab_turkey, tab_reports, tab_ask = st.tabs([
@@ -280,7 +282,7 @@ def run_app() -> None:
         gpr_p = bundle.get("gpr_projection", {})
         st.info(t(
             "layer_notice_body", lang,
-            n_m4=m4_tw_meta.get("n_obs", 541), b_lev=float(m4_tw_p.get("gpr_x_lev", -0.858)),
+            n_m4=m4_tw_meta.get("n_obs", 560), b_lev=float(m4_tw_p.get("gpr_x_lev", -0.874)),
             w_gprt=float(gpr_p.get("w_gprt", 0.6249)), w_gpra=float(gpr_p.get("w_gpra", 0.4616)), r2=float(gpr_p.get("r2", 0.9956)),
             p_lev_dk=_fmt_p(m4_dk, "gpr_x_lev"), p_lev_fc=_fmt_p(m4_fc, "gpr_x_lev"), p_cash_dk=_fmt_p(m4_dk, "gpr_x_cash"),
             nwc_pct=sim["nwc_cogs_factor"] * 100.0, flt_pct=sim["floating_debt_share"] * 100.0,
@@ -303,11 +305,11 @@ def run_app() -> None:
             fig_r = go.Figure(go.Waterfall(orientation="v", measure=m_r, x=x_r, y=y_r, text=t_r, textposition="outside", textfont=dict(color="#1E293B", size=11), increasing={"marker": {"color": "#0D9488"}}, decreasing={"marker": {"color": "#DC2626"}}, totals={"marker": {"color": "#1E3A8A"}}))
             st.plotly_chart(_style_plotly(fig_r, y_title="ROIC (%)"), use_container_width=True)
         with b_tab2:
-            x_e = ["Baz FAVÖK" if is_tr else "Base EBITDA", "Ampirik GPR" if is_tr else "Empirical GPR", "Ampirik Bilanço/Kur" if is_tr else "Empirical BS/FX", "Navlun (Katman 2)" if is_tr else "Freight (L2)", "Talep (Katman 2)" if is_tr else "Demand (L2)", "Kur (Katman 2)" if is_tr else "FX (L2)", "Stresli FAVÖK" if is_tr else "Stressed EBITDA"]
-            emp_gpr = sim["eff_threat"] + sim["eff_act"]
-            emp_bs = sim["eff_oil_ebitda"] + sim["eff_lev_ebitda"] + sim["eff_cash_ebitda"] + sim["eff_fx_ebitda"]
-            y_e = [base_ebitda, emp_gpr, emp_bs, sim["ops_freight_pp"], sim["ops_demand_pp"], sim["ops_fx_pp"], 0]
-            t_e = [f"{base_ebitda:.1f}%", f"{emp_gpr:+.2f}", f"{emp_bs:+.2f}", f"{sim['ops_freight_pp']:+.2f}", f"{sim['ops_demand_pp']:+.2f}", f"{sim['ops_fx_pp']:+.2f}", f"{sim['stressed_ebitda']:.1f}%"]
+            x_e = ["Baz FAVÖK" if is_tr else "Base EBITDA", "Ampirik M3/Sektör" if is_tr else "Empirical M3/Sector", "Enerji/Petrol (K2)" if is_tr else "Energy/Oil (L2)", "Navlun (K2)" if is_tr else "Freight (L2)", "Talep (K2)" if is_tr else "Demand (L2)", "Kur (K2)" if is_tr else "FX (L2)", "Stresli FAVÖK" if is_tr else "Stressed EBITDA"]
+            emp_tot = sim["empirical_ebitda_delta"]
+            ops_oil = sim.get("ops_oil_pp", 0.0)
+            y_e = [base_ebitda, emp_tot, ops_oil, sim["ops_freight_pp"], sim["ops_demand_pp"], sim["ops_fx_pp"], 0]
+            t_e = [f"{base_ebitda:.1f}%", f"{emp_tot:+.2f}", f"{ops_oil:+.2f}", f"{sim['ops_freight_pp']:+.2f}", f"{sim['ops_demand_pp']:+.2f}", f"{sim['ops_fx_pp']:+.2f}", f"{sim['stressed_ebitda']:.1f}%"]
             fig_e = go.Figure(go.Waterfall(orientation="v", measure=["absolute", "relative", "relative", "relative", "relative", "relative", "total"], x=x_e, y=y_e, text=t_e, textposition="outside", textfont=dict(color="#1E293B", size=11), increasing={"marker": {"color": "#0D9488"}}, decreasing={"marker": {"color": "#DC2626"}}, totals={"marker": {"color": "#1E3A8A"}}))
             st.plotly_chart(_style_plotly(fig_e, y_title="FAVÖK Marjı (%)" if is_tr else "EBITDA Margin (%)"), use_container_width=True)
         with b_tab3:
@@ -341,7 +343,7 @@ def run_app() -> None:
             rob_rows = []
             if m4_tw_meta:
                 rob_rows.append({"Test": "Primary: M4 Two-Way FE (Firm + Quarter FE)", "N": m4_tw_meta.get("n_obs"), "Coef": round(float(m4_tw_p.get("gpr_x_lev", 0)), 3), "DK p": round(float(m4_dk.get("gpr_x_lev", 1)), 4), "Small-Cluster t p": round(float(m4_fc.get("gpr_x_lev", 1)), 4), "Within R²": round(float(m4_tw_meta.get("r2_within", 0)), 3)})
-            for zk in ("stock_leverage_twoway", "quarterly_roic_twoway", "lag4_leverage_twoway"):
+            for zk in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "lag4_leverage_twoway"):
                 if zk in zo:
                     zr = zo[zk]; tv = zr["target_var"]; fcz = zr.get("robustness_firm_clustered") or {}
                     rob_rows.append({"Test": zr["check_label"], "N": zr["n_obs"], "Coef": round(float(zr["params"].get(tv, 0)), 3), "DK p": round(float(zr["pvalues"].get(tv, 1)), 4), "Small-Cluster t p": round(float(fcz.get("pvalues", {}).get(tv, 1)), 4), "Within R²": round(float(zr.get("r2_within", 0)), 3)})
@@ -495,8 +497,8 @@ def run_app() -> None:
         tr_sum = build_turkey_risk_summary(panel, macro)
         if "macro_ts" in tr_sum:
             m2_blk = bundle.get("m2", {})
-            m2_b = float(m2_blk.get("params", {}).get("gprc_tur_x_bist", -1.851))
-            m2_p = float(m2_blk.get("pvalues", {}).get("gprc_tur_x_bist", 0.012))
+            m2_b = float(m2_blk.get("params", {}).get("gprc_tur_x_bist", -1.498))
+            m2_p = float(m2_blk.get("pvalues", {}).get("gprc_tur_x_bist", 0.052))
             tc1, tc2, tc3, tc4 = st.columns(4)
             tc1.metric("GPRC_TUR (Son)" if is_tr else "GPRC_TUR (Latest)", f"{tr_sum['latest_gprc_tur']:.2f}", f"{'Ort.' if is_tr else 'Avg'} {tr_sum['avg_gprc_tur']:.2f}")
             tc2.metric("USD/TRY (Son Çeyrek)" if is_tr else "USD/TRY (Latest Q)", f"{tr_sum['latest_usdtry']:.2f}")
@@ -559,7 +561,7 @@ def run_app() -> None:
         st.markdown("#### " + ("Senaryo Özeti & Veri Güvenilirlik Denetimi" if is_tr else "Scenario Preview & Data Reliability Audit"))
         st.dataframe(_localize_3case_df(three_case_df, is_tr), use_container_width=True, hide_index=True)
         if not quality.empty:
-            with st.expander("16 Şirket Otomatik Veri Kalitesi Denetimi (v3.2)" if is_tr else "16-Company Automated Data Quality Audit (v3.2)"):
+            with st.expander("16 Şirket Otomatik Veri Kalitesi Denetimi (v3.3)" if is_tr else "16-Company Automated Data Quality Audit (v3.3)"):
                 st.dataframe(quality, use_container_width=True, hide_index=True)
 
     with tab_ask:

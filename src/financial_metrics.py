@@ -1,5 +1,5 @@
 """
-Corporate Financial Resilience & Balance Sheet Metrics Engine (v3.2 Final)
+Corporate Financial Resilience & Balance Sheet Metrics Engine (v3.3 Audit-Hardened)
 Key Institutional Financial Integrity Rules:
   1. Completed-quarter cutoff (`config.MAX_COMPLETED_QUARTER = 2026Q3`) prevents partial-quarter distortion.
   2. Strict 4Q TTM (`min_periods=4`) prevents early-period flow inflation.
@@ -144,6 +144,7 @@ def compute_resilience_metrics(
     df = df.sort_values(["ticker", "quarter"]).reset_index(drop=True)
 
     rev = df["revenue_usd"].where(df["revenue_usd"] > 0, np.nan)
+    df["da_imputed_flag"] = (df["depreciation_usd"].isna() & rev.notna()).astype(int)
     da = df["depreciation_usd"].abs().fillna(rev * 0.045)
     df["ebitda_usd"] = df["operating_income_usd"] + da
 
@@ -177,7 +178,11 @@ def compute_resilience_metrics(
     nopat_ttm = df["ebit_ttm"] * (1.0 - config.STANDARD_TAX_RATE)
     invested_capital = df["total_debt_usd"] + df["equity_usd"] - df["cash_usd"].fillna(0.0)
     valid_ic = invested_capital.where(invested_capital > 0, np.nan)
+    df["invested_capital_usd"] = valid_ic
+    ic_lag4 = df.groupby("ticker")["invested_capital_usd"].shift(4)
+    avg_ic = ((valid_ic + ic_lag4) / 2.0).where((valid_ic > 0) & (ic_lag4 > 0), np.nan)
     df["roic"] = (nopat_ttm / valid_ic) * 100.0
+    df["roic_avg_ic"] = (nopat_ttm / avg_ic) * 100.0
     df["roic_q_ann"] = ((df["operating_income_usd"] * 4.0 * (1.0 - config.STANDARD_TAX_RATE)) / valid_ic) * 100.0
 
     q_days = config.QUARTER_DAYS_CONVENTION
@@ -186,11 +191,13 @@ def compute_resilience_metrics(
     dso = (df["receivables_usd"] / rev) * q_days
     dio = (df["inventories_usd"] / cogs_q) * q_days
     dpo = (df["payables_usd"] / cogs_q) * q_days
-    has_wc = df[["receivables_usd", "inventories_usd", "payables_usd"]].notna().any(axis=1)
-    df["ccc_days"] = np.where(has_wc, dso.fillna(0.0) + dio.fillna(0.0) - dpo.fillna(0.0), np.nan)
+    # Require both trade receivables & trade payables (inventories may legitimately be 0/minimal in aviation)
+    has_core_wc = df["receivables_usd"].notna() & df["payables_usd"].notna() & rev.notna() & cogs_q.notna()
+    df["ccc_days"] = np.where(has_core_wc, dso + dio.fillna(0.0) - dpo, np.nan)
 
     tl = df["total_liabilities_usd"].where(df["total_liabilities_usd"] > 0, np.nan)
     x1 = (df["current_assets_usd"] - df["current_liabilities_usd"]) / ta
+    df["re_imputed_flag"] = (df["retained_earnings_usd"].isna() & df["equity_usd"].notna()).astype(int)
     x2 = df["retained_earnings_usd"].fillna(df["equity_usd"] * 0.50) / ta
     x3 = df["ebit_ttm"] / ta
     x4 = df["equity_usd"] / tl
@@ -205,7 +212,7 @@ def compute_resilience_metrics(
     ratio_cols = [
         "gross_margin", "operating_margin", "ebitda_margin", "net_margin",
         "net_debt_to_ebitda", "debt_to_assets", "net_debt_to_cap",
-        "cash_ratio", "roic", "roic_q_ann", "ccc_days", "altman_z_em",
+        "cash_ratio", "roic", "roic_avg_ic", "roic_q_ann", "ccc_days", "altman_z_em",
     ]
     for col in ratio_cols:
         if col in df.columns:
@@ -215,17 +222,26 @@ def compute_resilience_metrics(
         sd = s.std()
         return (s - s.mean()) / (sd if pd.notna(sd) and sd > 0 else 1.0)
 
+    # Ex-post full-sample standardized Composite Resilience Index (descriptive benchmark — not for out-of-sample forecasting).
+    # Dynamically re-weights across observed pillars rather than silently imputing missing ROIC/leverage as 0.0 (mean).
     lev_z = (-_z(df["net_debt_to_ebitda"])).copy()
     distress_mask = (df["ebitda_ttm"] <= 0) & (df["net_debt_usd"] > 0)
     netcash_loss_mask = (df["ebitda_ttm"] <= 0) & (df["net_debt_usd"] <= 0)
-    lev_z = lev_z.mask(distress_mask, -2.0).mask(netcash_loss_mask, 0.5).fillna(0.0)
+    lev_z = lev_z.mask(distress_mask, -2.0).mask(netcash_loss_mask, 0.5)
 
-    raw_score = (
-        0.30 * lev_z
-        + 0.25 * _z(df["cash_ratio"]).fillna(0.0)
-        + 0.25 * _z(df["roic"]).fillna(0.0)
-        + 0.20 * _z(df["altman_z_em"]).fillna(0.0)
-    )
+    pillars = [
+        (0.30, lev_z),
+        (0.25, _z(df["cash_ratio"])),
+        (0.25, _z(df["roic"])),
+        (0.20, _z(df["altman_z_em"])),
+    ]
+    weighted_sum = pd.Series(0.0, index=df.index)
+    weight_avail = pd.Series(0.0, index=df.index)
+    for w, s in pillars:
+        mask = s.notna()
+        weighted_sum = weighted_sum + np.where(mask, w * s.fillna(0.0), 0.0)
+        weight_avail = weight_avail + np.where(mask, w, 0.0)
+    raw_score = (weighted_sum / weight_avail.where(weight_avail >= 0.45, np.nan))
     df["resilience_index"] = 50.0 + 15.0 * raw_score.clip(-3.0, 3.0)
 
     for col in ["net_debt_to_ebitda", "net_debt_to_cap", "debt_to_assets", "cash_ratio", "resilience_index", "resilience_gov_score"]:

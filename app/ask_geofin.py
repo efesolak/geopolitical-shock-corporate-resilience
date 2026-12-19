@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.2 Final — "Ask GeoFin" 100% Data-Grounded Assistant
+GeoFin Resilience Engine v3.3 Final — "Ask GeoFin" 100% Data-Grounded Assistant
 """
 
 from __future__ import annotations
@@ -118,10 +118,10 @@ def answer_geofin_query(
     if unavailable_hits:
         return {
             "answer": (
-                f"**Veri Sınırı Bildirimi:** Sorduğunuz başlık (`{', '.join(unavailable_hits)}`) GeoFin v3.2 doğrulanmış veri setlerinde yer almamaktadır ve sistem uydurma veri üretmez. "
+                f"**Veri Sınırı Bildirimi:** Sorduğunuz başlık (`{', '.join(unavailable_hits)}`) GeoFin v3.3 doğrulanmış veri setlerinde yer almamaktadır ve sistem uydurma veri üretmez. "
                 f"Mevcut doğrulanmış kaynaklar: 16 şirketin 2016Q1–{bundle.get('max_completed_quarter', '2026Q3')} çeyreklik finansalları, Caldara–Iacoviello GPR (`GPRT/GPRA/GPRC_TUR`), Brent petrol, VIX, USD/TRY ve 6 krizlik Event Study verileridir."
                 if is_tr else
-                f"**Data Boundary Disclosure:** The requested item (`{', '.join(unavailable_hits)}`) is not present in GeoFin v3.2's verified datasets, and this platform never fabricates missing series or investment targets. "
+                f"**Data Boundary Disclosure:** The requested item (`{', '.join(unavailable_hits)}`) is not present in GeoFin v3.3's verified datasets, and this platform never fabricates missing series or investment targets. "
                 f"Verified coverage includes 16 BIST & US firms' 2016Q1–{bundle.get('max_completed_quarter', '2026Q3')} financials, Caldara–Iacoviello GPR (`GPRT/GPRA/GPRC_TUR`), Brent oil, VIX, USD/TRY, and 6-crisis Event Study CARs."
             ),
             "sources": ["outputs/data_quality_audit.csv"],
@@ -133,9 +133,9 @@ def answer_geofin_query(
     m4_tw_dk = m4_tw_meta.get("pvalues", {})
     m4_tw_fc = m4_tw_meta.get("fc_pvalues", {})
     m2_blk = bundle.get("m2", {})
-    m2_n = m2_blk.get("n_obs", 678)
-    m2_tr_b = float(m2_blk.get("params", {}).get("gprc_tur_x_bist", -1.851))
-    m2_tr_p = float(m2_blk.get("pvalues", {}).get("gprc_tur_x_bist", 0.012))
+    m2_n = m2_blk.get("n_obs", 664)
+    m2_tr_b = float(m2_blk.get("params", {}).get("gprc_tur_x_bist", -1.498))
+    m2_tr_p = float(m2_blk.get("pvalues", {}).get("gprc_tur_x_bist", 0.052))
     m5_p_dk = float(bundle.get("meta", {}).get("M5", {}).get("pvalues", {}).get("gpr_x_gov", 0.632))
     aud = _audit_stats(quality)
     us_av = _get_ev_cell(ev_sector, "Aviation", "US")
@@ -151,12 +151,12 @@ def answer_geofin_query(
             for tk in sorted(BIST_FUNCTIONAL_CURRENCY)
         ])
         ans = (
-            f"**IAS 21 / TMS 29 Fonksiyonel Para Birimi Ayrımı (v3.2):**\n"
+            f"**IAS 21 / TMS 29 Fonksiyonel Para Birimi Ayrımı (v3.3):**\n"
             f"- **TMS 29'a Tabi (TL Fonksiyonel — 5 Şirket):** `{', '.join(try_list)}` (2023Q4 itibarıyla enflasyon muhasebesi uygulanır).\n"
             f"- **TMS 29'dan Muaf (USD/EUR Fonksiyonel — 3 Şirket):** `{', '.join(fx_list)}` (`THYAO` USD, `PGSUS` EUR, `EREGL` USD).\n"
             f"- **Ekonometrik Etki (İki Yönlü FE Model 4):** Yalnızca 5 TL-fonksiyonel şirkete uygulanan `TMS 29` kuklasının ROIC üzerindeki rejim etkisi **`{tms_b:+.2f}` puan** (`DK p={tms_p:.3f}`) olarak tahmin edilmiştir."
             if is_tr else
-            f"**IAS 21 / TMS 29 Functional Currency Regime Split (v3.2):**\n"
+            f"**IAS 21 / TMS 29 Functional Currency Regime Split (v3.3):**\n"
             f"- **Subject to TMS 29 (TRY-Functional — 5 Firms):** `{', '.join(try_list)}` (inflation accounting effective 2023Q4).\n"
             f"- **Exempt from TMS 29 (Hard-Currency Functional — 3 Firms):** `{', '.join(fx_list)}` (`THYAO` USD, `PGSUS` EUR, `EREGL` USD).\n"
             f"- **Econometric Impact (Two-Way FE Model 4):** Isolating strictly TRY-functional peers yields a TMS 29 ROIC regime shift of **`{tms_b:+.2f}` pp** (`DK p={tms_p:.3f}`)."
@@ -229,9 +229,9 @@ def answer_geofin_query(
         return {"answer": ans, "sources": ["data/processed/panel_dataset.csv", "outputs/event_study_firm_cars.csv", "outputs/data_quality_audit.csv"], "table": comp_tbl}
 
     if any(w in q for w in ("two-way", "twoway", "iki yönlü", "lofo", "leave-one", "overlap", "örtüşme", "model", "roic", "robust", "sağlamlık", "quality", "kalite", "audit", "denetim", "m4", "m3", "m5", "governance", "yönetişim", "n/m")):
-        b_lev = float(m4_tw.get("gpr_x_lev", -0.858))
-        p_lev_dk = float(m4_tw_dk.get("gpr_x_lev", 0.012))
-        p_lev_fc = float(m4_tw_fc.get("gpr_x_lev", 0.034))
+        b_lev = float(m4_tw.get("gpr_x_lev", -0.874))
+        p_lev_dk = float(m4_tw_dk.get("gpr_x_lev", 0.016))
+        p_lev_fc = float(m4_tw_fc.get("gpr_x_lev", 0.026))
         b_cash = float(m4_tw.get("gpr_x_cash", 0.0))
         p_cash_dk = float(m4_tw_dk.get("gpr_x_cash", 0.70))
         lofo = bundle.get("lofo_sensitivity", {}).get("M4_ROIC_TwoWay_FE", {})
@@ -245,7 +245,7 @@ def answer_geofin_query(
             if lofo else ""
         )
         zo_rows = []
-        for zk in ("stock_leverage_twoway", "quarterly_roic_twoway", "lag4_leverage_twoway"):
+        for zk in ("stock_leverage_twoway", "quarterly_roic_twoway", "avg_ic_roic_twoway", "lag4_leverage_twoway"):
             if zk in zo:
                 zr = zo[zk]
                 tv = zr["target_var"]
@@ -260,12 +260,12 @@ def answer_geofin_query(
         zo_tbl = pd.DataFrame(zo_rows) if zo_rows else (quality if not quality.empty else None)
 
         ans = (
-            f"**GeoFin v3.2 Ekonometrik Sağlamlık, İki Yönlü FE & LOFO Özeti:**\n"
+            f"**GeoFin v3.3 Ekonometrik Sağlamlık, İki Yönlü FE & LOFO Özeti:**\n"
             f"- **Ana Model — İki Yönlü FE Model 4 (Firma + Çeyrek FE, N={m4_tw_meta.get('n_obs', '?')}, IAS-21 TMS 29):** Tüm ortak makro şoklar emildiğinde bile `GPR × Net Borç/FAVÖK = {b_lev:+.3f}**` (DK `p={p_lev_dk:.3f}`, Küçük Küme `t` `p={p_lev_fc:.3f}`) anlamlıdır.{lofo_line_tr}\n"
             f"- **Dürüstlük Notu (`GPR × Nakit` & `M5`):** İki Yönlü FE altında nakit etkileşimi istatistiksel olarak anlamsızdır (`{b_cash:+.3f}`, DK `p={p_cash_dk:.3f}`); `M5` (`p={m5_p_dk:.3f}`) anlamsız olduğu için kapalıdır.\n"
             f"- **Sıfır-Örtüşme & Veri Denetimi:** TTM örtüşmesini sınayan stok-bazlı kaldıraç, tekil çeyreklik ROIC ve 4-çeyrek gecikme testleri aşağıdaki tablodadır. **{aud['n_high']}/{aud['n_tot']}** şirket tam yüksek kapsamlıdır (`XOM` `{aud['xom_max_q']}`, `F` `%{aud['f_debt_cov']:.1f}` borç kapsamı)."
             if is_tr else
-            f"**GeoFin v3.2 Econometric Robustness, Two-Way FE & LOFO Summary:**\n"
+            f"**GeoFin v3.3 Econometric Robustness, Two-Way FE & LOFO Summary:**\n"
             f"- **Primary Spec — Two-Way FE Model 4 (Firm + Quarter FE, N={m4_tw_meta.get('n_obs', '?')}, IAS-21 TMS 29):** Absorbing all common macro shocks, `GPR × Net Debt/EBITDA = {b_lev:+.3f}**` (DK `p={p_lev_dk:.3f}`, Small-Cluster `t` `p={p_lev_fc:.3f}`).{lofo_line_en}\n"
             f"- **Honesty Disclosure (`GPR × Cash` & `M5`):** Under Two-Way FE, cash interaction is statistically insignificant (`{b_cash:+.3f}`, DK `p={p_cash_dk:.3f}`); `M5` (`p={m5_p_dk:.3f}`) stays OFF by default.\n"
             f"- **Zero-Overlap & Audit:** Stock-based leverage, standalone quarterly ROIC, and lag-4 diagnostics are tabulated below. **{aud['n_high']}/{aud['n_tot']}** firms pass full high-coverage criteria (`XOM` `{aud['xom_max_q']}`, `F` `{aud['f_debt_cov']:.1f}%` debt coverage)."
@@ -292,7 +292,7 @@ def answer_geofin_query(
 
         vuln = comp_sum.sort_values("resilience_index").head(6)
         top_names = ", ".join(f"{r['ticker']} ({r['resilience_index']:.1f})" for _, r in vuln.head(4).iterrows())
-        b_lev = float(m4_tw.get("gpr_x_lev", -0.858))
+        b_lev = float(m4_tw.get("gpr_x_lev", -0.874))
         ans = (
             f"**En Kırılgan Bilanço Profilleri (10 Yıllık Bileşik Dayanıklılık Endeksi):**\n"
             f"- En düşük dayanıklılık skoruna sahip şirketler: **{top_names}**.\n"
@@ -311,11 +311,11 @@ def answer_geofin_query(
         ans = (
             f"**BIST vs. ABD Karşılaştırması ({scope_lbl}):**\n"
             f"- Model 2'de (`N={m2_n}`) Türkiye riski (`GPRC_TUR × BIST`) BIST şirketlerinin FAVÖK marjı üzerinde **`{m2_tr_b:+.3f}**`** puan (`p={m2_tr_p:.3f}`) anlamlı baskı yaratır.\n"
-            f"- v3.2'de **IAS 21 / TMS 29** kontrolü yalnızca TL-fonksiyonel 5 BIST şirketine (`ASELS, OTKAR, TUPRS, PETKM, FROTO`) uygulanır; `THYAO, PGSUS, EREGL` muaftır."
+            f"- v3.3'de **IAS 21 / TMS 29** kontrolü yalnızca TL-fonksiyonel 5 BIST şirketine (`ASELS, OTKAR, TUPRS, PETKM, FROTO`) uygulanır; `THYAO, PGSUS, EREGL` muaftır."
             if is_tr else
             f"**BIST vs. US Peer Comparison ({scope_lbl}):**\n"
             f"- In Model 2 (`N={m2_n}`), Turkey-specific risk (`GPRC_TUR × BIST`) exerts a statistically significant **`{m2_tr_b:+.3f}**`** pp (`p={m2_tr_p:.3f}`) margin drag on BIST peers.\n"
-            f"- In v3.2, **IAS 21 / TMS 29** control applies strictly to TRY-functional BIST firms (`ASELS, OTKAR, TUPRS, PETKM, FROTO`); `THYAO, PGSUS, EREGL` are exempt."
+            f"- In v3.3, **IAS 21 / TMS 29** control applies strictly to TRY-functional BIST firms (`ASELS, OTKAR, TUPRS, PETKM, FROTO`); `THYAO, PGSUS, EREGL` are exempt."
         )
         return {"answer": ans, "sources": ["data/processed/panel_dataset.csv", "outputs/model_coefficients.json"], "table": cmp}
 

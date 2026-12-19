@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.2 Final — Complete 8-Section Executive PDF & 6-Sheet Excel Exporter
+GeoFin Resilience Engine v3.3 Final — Complete 8-Section Executive PDF & 6-Sheet Excel Exporter
 Zero native OS dependencies (ReportLab + Matplotlib bundled DejaVuSans UTF-8 fonts).
 """
 
@@ -89,7 +89,7 @@ def generate_executive_pdf(
     post_tier = tier_tr.get(sim_result["verdict_code"], sim_result["verdict_code"]) if is_tr else sim_result["verdict_code"]
 
     # Banner
-    hdr_title = "GeoFin | Yönetici Risk Değerlendirme Raporu (v3.2)" if is_tr else "GeoFin | Executive Risk Assessment Report (v3.2)"
+    hdr_title = "GeoFin | Yönetici Risk Değerlendirme Raporu (v3.3)" if is_tr else "GeoFin | Executive Risk Assessment Report (v3.3)"
     hdr_sub = (
         f"Kapsam: {entity_label}  |  Veri Kesimi: 2016Q1–{max_q}  |  Oluşturma: {now_str}"
         if is_tr else
@@ -288,15 +288,15 @@ def generate_executive_pdf(
     meth_txt = (
         f"<b>Veri Kaynakları:</b> SEC EDGAR XBRL (52/53-hafta takvim hizalı), İş Yatırım IAS-21 USD, Caldara–Iacoviello GPR (2026), FRED (Brent/VIX) ve Yahoo Finance (2016Q1–{max_q}). "
         f"<b>Muhasebe &amp; N/M Disiplini:</b> 4Ç TTM FAVÖK &lt;= 0 iken Net Borç/FAVÖK N/M işaretlenir; eksik borç $0 sayılmaz (ROIC maskeli); TMS 29 yalnızca TL-fonksiyonel 5 BIST şirketine uygulanır (THYAO/PGSUS/EREGL IAS-21 muaf). "
-        f"<b>İki Yönlü FE &amp; Sınırlar:</b> Model 4 Two-Way FE (Firma+Çeyrek FE, N={m4_meta.get('n_obs', 541)}, Küçük Küme t(G-1)): GPR×Kaldıraç p={dk_p.get('gpr_x_lev', 0.049):.3f} (DK) / {fc_p.get('gpr_x_lev', 0.019):.3f} (Firma-Kümeli); "
-        f"GPR×Nakit p={dk_p.get('gpr_x_cash', 0.125):.3f} (DK) / {fc_p.get('gpr_x_cash', 0.195):.3f} (Firma-Kümeli). "
-        f"<b>Denetim:</b> {n_high}/{n_tot} şirket yüksek kapsamlı; XOM (2026Q1 kesimi) ve F (%{f_cov:.1f} borç etiketi) bayraklanmıştır. <i>Yatırım tavsiyesi değildir.</i>"
+        f"<b>İki Yönlü FE &amp; Sınırlar:</b> Model 4 Two-Way FE (Firma+Çeyrek FE, N={m4_meta.get('n_obs', 560)}, Küçük Küme t(G-1)): GPR×Kaldıraç p={dk_p.get('gpr_x_lev', 0.016):.3f} (DK) / {fc_p.get('gpr_x_lev', 0.026):.3f} (Firma-Kümeli); "
+        f"GPR×Nakit p={dk_p.get('gpr_x_cash', 0.593):.3f} (DK) / {fc_p.get('gpr_x_cash', 0.479):.3f} (Firma-Kümeli). "
+        f"<b>Denetim:</b> {n_high}/{n_tot} şirket yüksek kapsamlı; XOM (2026Q1 kesimi) ve F (%{f_cov:.1f} borç etiketi) bayraklanmıştır. <i>Statik ihracat payı ve %25 standart ROIC vergi varsayımı uygulanmıştır; yatırım tavsiyesi değildir.</i>"
         if is_tr else
         f"<b>Data Sources:</b> SEC EDGAR XBRL (52/53-week fiscal calendar aligned), Is Yatirim IAS-21 USD, Caldara–Iacoviello GPR (2026), FRED (Brent/VIX), and Yahoo Finance (2016Q1–{max_q}). "
         f"<b>Accounting &amp; N/M Discipline:</b> Net Debt/EBITDA is marked N/M when 4Q TTM EBITDA &lt;= 0; missing debt is never treated as $0 (ROIC masked); TMS 29 applies strictly to TRY-functional BIST peers (THYAO/PGSUS/EREGL IAS-21 exempt). "
-        f"<b>Two-Way FE &amp; Limitations:</b> Model 4 Two-Way FE (Firm+Quarter FE, N={m4_meta.get('n_obs', 541)}, Small-Cluster t(G-1)): GPR×Leverage p={dk_p.get('gpr_x_lev', 0.049):.3f} (DK) / {fc_p.get('gpr_x_lev', 0.019):.3f} (Firm-Clustered); "
-        f"GPR×Cash p={dk_p.get('gpr_x_cash', 0.125):.3f} (DK) / {fc_p.get('gpr_x_cash', 0.195):.3f} (Firm-Clustered). "
-        f"<b>Audit:</b> {n_high}/{n_tot} firms pass full high-coverage criteria; XOM (2026Q1 cutoff) and F ({f_cov:.1f}% debt tag) are flagged. <i>Scenario analysis only; not investment advice.</i>"
+        f"<b>Two-Way FE &amp; Limitations:</b> Model 4 Two-Way FE (Firm+Quarter FE, N={m4_meta.get('n_obs', 560)}, Small-Cluster t(G-1)): GPR×Leverage p={dk_p.get('gpr_x_lev', 0.016):.3f} (DK) / {fc_p.get('gpr_x_lev', 0.026):.3f} (Firm-Clustered); "
+        f"GPR×Cash p={dk_p.get('gpr_x_cash', 0.593):.3f} (DK) / {fc_p.get('gpr_x_cash', 0.479):.3f} (Firm-Clustered). "
+        f"<b>Audit:</b> {n_high}/{n_tot} firms pass full high-coverage criteria; XOM (2026Q1 cutoff) and F ({f_cov:.1f}% debt tag) are flagged. <i>Static export-share estimates and a standardized 25% ROIC tax rate apply; scenario analysis only, not investment advice.</i>"
     )
     story.append(Paragraph(meth_txt, s_note))
     doc.build(story)
@@ -360,7 +360,7 @@ def generate_excel_workbook(
 
     ws1 = wb.active
     ws1.title = "Executive_Summary"
-    ws1["A1"] = f"GeoFin Resilience Engine v3.2 — {'Yönetici Özeti' if is_tr else 'Executive Summary'}"
+    ws1["A1"] = f"GeoFin Resilience Engine v3.3 — {'Yönetici Özeti' if is_tr else 'Executive Summary'}"
     ws1["A1"].font = Font(name="Calibri", size=14, bold=True, color="0F172A")
     ws1["A2"] = f"{'Kapsam' if is_tr else 'Scope'}: {entity_label}"
     ws1["A2"].font = bold_font

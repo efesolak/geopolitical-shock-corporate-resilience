@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine (v2.2) — Central Configuration
+GeoFin Resilience Engine (v3.3) — Central Configuration
 Geopolitical Shocks, Corporate Balance Sheet Resilience & C-Suite Strategy (2016–2026)
 """
 
@@ -21,7 +21,7 @@ END_YEAR = 2026
 # Override via environment variable: set SEC_USER_AGENT="YourName Research your@email.com"
 SEC_USER_AGENT = os.getenv(
     "SEC_USER_AGENT",
-    "GeoFinResilienceResearch/2.2 (academic-research@geofin-open-project.org)",
+    "GeoFinResilienceResearch/3.3 (set-SEC_USER_AGENT-env@geofin-open-project.org)",
 )
 
 # Public Caldara & Iacoviello (2022, updated 2026) Geopolitical Risk Index dataset
@@ -100,7 +100,7 @@ SHOCK_EVENTS = [
     {
         "event_id": "US_TARIFFS_2025",
         "label": "US Reciprocal Tariffs (EO 14257)",
-        "date": "2025-04-02",
+        "date": "2025-04-02",  # Announced after US market close; primary market reaction occurs at t=+1 (2025-04-03), inside [-1,+5]
         "type": "Geo-Economic / Trade War",
         "channel": "Export Industrials & Global Demand",
     },

@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.2 Final — Full Bilingual Localization Layer (English / Turkish)
+GeoFin Resilience Engine v3.3 Final — Full Bilingual Localization Layer (English / Turkish)
 Covers 4-tier classification, Baseline vs. Impact separation, Two-Way FE / LOFO / Zero-Overlap
 robustness panels, significance-filtered simulation, editable Layer 2 assumptions, and IAS-21 TMS 29.
 """
@@ -7,7 +7,7 @@ robustness panels, significance-filtered simulation, editable Layer 2 assumption
 from __future__ import annotations
 
 TRANSLATIONS: dict[str, dict[str, str]] = {
-    "app_title": {"en": "GeoFin Resilience Engine v3.2", "tr": "GeoFin Dayanıklılık Motoru v3.2"},
+    "app_title": {"en": "GeoFin Resilience Engine v3.3", "tr": "GeoFin Dayanıklılık Motoru v3.3"},
     "app_subtitle": {
         "en": "Integrated Financial Intelligence, Geopolitical Risk & Corporate Strategy Platform (16 BIST & US Firms | 2016Q1–{max_q})",
         "tr": "Bütünleşik Finansal İstihbarat, Jeopolitik Risk ve Kurumsal Strateji Platformu (16 BIST & ABD Şirketi | 2016Q1–{max_q})",
@@ -66,6 +66,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "sb_l2_hdr": {"en": "⚙️ Layer 2 Accounting & Ops Assumptions", "tr": "⚙️ Katman 2 Muhasebe & Operasyonel Varsayımlar"},
     "sb_l2_float": {"en": "Floating-Rate Debt Share (%)", "tr": "Değişken Faizli Borç Payı (%)"},
     "sb_l2_nwc": {"en": "NWC Conversion Factor (% of Daily COGS)", "tr": "NWC Dönüşüm Katsayısı (Günlük SMM %)"},
+    "sb_l2_oil": {"en": "Generic Oil Cost Drag (EBITDA pp per +10% Brent)", "tr": "Genel Petrol Maliyet Etkisi (+%10 Brent'te FAVÖK puan)"},
     "sb_l2_freight": {"en": "Freight Sensitivity (EBITDA pp per +10%)", "tr": "Navlun Duyarlılığı (+%10'da FAVÖK puan)"},
     "sb_l2_demand": {"en": "Demand Elasticity (EBITDA pp per +10%)", "tr": "Talep Esnekliği (+%10'da FAVÖK puan)"},
     "sb_exp_hdr": {"en": "4. Experimental Overlay (M5)", "tr": "4. Deneysel Katman (M5)"},
@@ -127,12 +128,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "layer_notice_body": {
         "en": (
             "**Layer 1 (Empirical Two-Way FE Econometrics):** Primary Model 4 (`M4_TwoWay_FE`, Firm + Quarter FE, N={n_m4}, IAS-21 TMS 29) isolates the leverage channel (`GPR×Lev={b_lev:+.3f}`, DK p={p_lev_dk} / Small-Cluster t p={p_lev_fc}) using `ΔGPR_z = {w_gprt:.4f}·ΔGPRT + {w_gpra:.4f}·ΔGPRA` (R²={r2:.4f}). "
-            "Cash interaction (`GPR×Cash`, DK p={p_cash_dk}) and pooled M3 interactions are statistically insignificant; with Strict Discipline ON, `p >= 0.10` noise is zeroed out so severe shocks never generate artificial gains. "
+            "Cash interaction (`GPR×Cash`, DK p={p_cash_dk}) and pooled M3 balance-sheet interactions are insignificant; with Strict Discipline ON, pooled M3 sample-composition gains are suppressed so generic EBITDA stress flows cleanly from Layer 2 operational channels. "
             "**Layer 2 (Editable Accounting & NWC Identities):** Supply delays (`ΔNWC = {nwc_pct:.0f}% × COGS/360 × Days`), floating-debt interest (`{flt_pct:.0f}%` floating), freight, FX, and demand are modeled transparently and can be customized in the sidebar."
         ),
         "tr": (
             "**Katman 1 (Ampirik İki Yönlü Sabit Etki Ekonometrisi):** Ana Model 4 (`M4_TwoWay_FE`, Firma + Çeyrek FE, N={n_m4}, IAS-21 TMS 29) tüm küresel makro şokları emerek kaldıraç kanalını (`GPR×Kaldıraç={b_lev:+.3f}`, DK p={p_lev_dk} / Küçük Küme t p={p_lev_fc}) ayrıştırır (`ΔGPR_z = {w_gprt:.4f}·ΔGPRT + {w_gpra:.4f}·ΔGPRA`, R²={r2:.4f}). "
-            "Nakit etkileşimi (DK p={p_cash_dk}) ve havuzlanmış M3 etkileşimleri anlamsızdır; Sıkı Disiplin açıkken `p >= 0.10` gürültüsü sıfırlanır ve ağır krizde yapay kâr artışı engellenir. "
+            "Nakit etkileşimi (DK p={p_cash_dk}) ve havuzlanmış M3 bilanço etkileşimleri anlamsızdır; Sıkı Disiplin açıkken havuzlanmış M3 örneklem-bileşimi kârı bastırılır ve genel FAVÖK stresi şeffafça Katman 2 operasyonel kanallardan hesaplanır. "
             "**Katman 2 (Özelleştirilebilir Muhasebe & NWC Özdeşlikleri):** Tedarik gecikmesi (`ΔNWC = %{nwc_pct:.0f} × SMM/360 × Gün`), değişken faizli borç (`%{flt_pct:.0f}`), navlun, kur ve talep sol menüden düzenlenebilir."
         ),
     },
@@ -158,8 +159,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "crisis_window": {"en": "Event Window (Cumulative Abnormal Return)", "tr": "Olay Penceresi (Kümülatif Anormal Getiri)"},
     "crisis_sector_select": {"en": "Highlight Sector Across All 6 Crises", "tr": "Tüm 6 Krizde Öne Çıkarılacak Sektör"},
     "crisis_mt_note": {
-        "en": "Multiple-testing & event-date clustering discipline: Firm-level BH FDR (`q-val`) & Bonferroni (`p-bonf`) are paired with Kolari–Pynnönen event-portfolio collapsing (`n=6` independent events). Note: 2023Q4 Middle East and 2024Q1 Red Sea estimation windows `[-250, -30]` partially overlap.",
-        "tr": "Çoklu test ve olay-tarihi kümelenme disiplini: Firma bazlı BH FDR (`q-val`) ve Bonferroni (`p-bonf`) yanında Kolari–Pynnönen olay-portföy testi (`n=6` bağımsız kriz) raporlanır. Not: 2023Q4 Orta Doğu ile 2024Q1 Kızıldeniz tahmin pencereleri `[-250, -30]` kısmen örtüşmektedir.",
+        "en": "Multiple-testing & event-date clustering discipline: Firm-level BH FDR (`q-val`) & Bonferroni (`p-bonf`) are paired with Kolari–Pynnönen event-portfolio collapsing (`n=6` independent events). Note: 2023Q4 Middle East and 2024Q1 Red Sea estimation windows `[-150, -30]` partially overlap.",
+        "tr": "Çoklu test ve olay-tarihi kümelenme disiplini: Firma bazlı BH FDR (`q-val`) ve Bonferroni (`p-bonf`) yanında Kolari–Pynnönen olay-portföy testi (`n=6` bağımsız kriz) raporlanır. Not: 2023Q4 Orta Doğu ile 2024Q1 Kızıldeniz tahmin pencereleri `[-150, -30]` kısmen örtüşmektedir.",
     },
 
     "map_hdr": {"en": "Supply Chain & Global Geopolitical Chokepoint Exposure Map", "tr": "Tedarik Zinciri & Küresel Jeopolitik Darboğaz Haritası"},

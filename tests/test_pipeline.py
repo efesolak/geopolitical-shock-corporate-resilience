@@ -1,5 +1,5 @@
 """
-Automated Unit & Integration Test Suite for GeoFin Resilience Engine v3.2 Final (36 Tests)
+Automated Unit & Integration Test Suite for GeoFin Resilience Engine v3.3 Audit-Hardened (44 Tests)
 All tests run in disk-isolated mode (`save=False`) so running tests NEVER mutates live outputs.
 """
 
@@ -527,6 +527,153 @@ class TestGeoFinInstitutionalV32(unittest.TestCase):
         self.assertIn("THYAO", r_tms["answer"])
         self.assertIn("PGSUS", r_tms["answer"])
         self.assertIn("EREGL", r_tms["answer"])
+
+
+    def test_37_live_v32_severe_crisis_monotonic_ebitda_and_dynamic_playbook(self):
+        """With exact live v3.2 M3 coefficients (gprt_z=+1.828**, gpr_x_export=-3.852***), severe crisis must NOT increase EBITDA."""
+        from app.analytics_engine import run_scenario_simulation, build_three_case_comparison
+        from app.domain_data import build_departmental_actions
+
+        live_v32_bundle = {
+            "m2": {"params": {"gprc_tur_x_bist": -1.738}, "pvalues": {"gprc_tur_x_bist": 0.019}},
+            "m3": {"gprt_z": 1.828, "gpra_z": 0.268, "brent_chg_10": 0.513, "gpr_x_lev": -0.060, "gpr_x_cash": -1.646, "gpr_x_export": -3.852},
+            "m4": {"gprt_z": 2.661, "gpra_z": 0.233, "brent_chg_10": -0.392, "gpr_x_lev": -0.566, "gpr_x_cash": -0.367},
+            "m4_twoway": {"gpr_x_lev": -0.874, "gpr_x_cash": -2.324},
+            "m5": {"gpr_x_gov": 0.150},
+            "sector_models": {},
+            "gpr_projection": {"w_gprt": 0.6249, "w_gpra": 0.4616, "r2": 0.9956},
+            "gov_score_stats": {"min": 0.0, "median": 1.30, "max": 9.59},
+            "meta": {
+                "M3": {"pvalues": {"gprt_z": 0.017, "gpra_z": 0.678, "brent_chg_10": 0.175, "gpr_x_lev": 0.830, "gpr_x_cash": 0.321, "gpr_x_export": 0.007}},
+                "M4": {"pvalues": {"gprt_z": 0.048, "gpra_z": 0.873, "brent_chg_10": 0.608, "gpr_x_lev": 0.139, "gpr_x_cash": 0.918}},
+                "M4_TW": {"pvalues": {"gpr_x_lev": 0.016, "gpr_x_cash": 0.593}, "fc_pvalues": {"gpr_x_lev": 0.026, "gpr_x_cash": 0.479}},
+            },
+        }
+        sh = dict(dgprt=1.0, dgpra=1.0, oil_chg=20.0, usdtry_chg=10.0, freight_chg=25.0, rate_shock_bps=250.0, export_demand_chg=-5.0, supply_delay_days=12.0)
+        for exp_s in (0.10, 0.45, 0.85):
+            bp = dict(base_ebitda=16.0, base_roic=12.5, net_debt_ebitda=2.0, cash_ratio=0.40, export_share=exp_s, sector_choice="All 16 Firms (Pooled M3)", strict_sig_filter=True)
+            df3 = build_three_case_comparison(live_v32_bundle, bp, sh)
+            # Base >= Adverse >= Severe strictly monotonic (no severe crisis EBITDA paradox!)
+            self.assertGreaterEqual(df3.iloc[0]["Stressed EBITDA (%)"], df3.iloc[1]["Stressed EBITDA (%)"])
+            self.assertGreaterEqual(df3.iloc[1]["Stressed EBITDA (%)"], df3.iloc[2]["Stressed EBITDA (%)"])
+            self.assertLess(df3.iloc[2]["EBITDA Δ (pp)"], -1.0)
+
+        # Verify departmental playbook dynamically reads live v3.2 numbers (zero stale -0.698 / -1.851!)
+        acts = build_departmental_actions(oil_chg=50.0, net_debt_ebitda=3.2, cash_ratio=0.20, export_share=0.25, supply_delay_days=20.0, rate_shock_bps=400.0, usdtry_chg=25.0, lang="tr", bundle=live_v32_bundle)
+        joined = " ".join(a["basis"] for a in acts)
+        self.assertIn("-0.874", joined)
+        self.assertIn("0.016", joined)
+        self.assertIn("-1.738", joined)
+        self.assertNotIn("-0.698", joined)
+        self.assertNotIn("-1.851", joined)
+
+
+
+class TestGeoFinAuditHardeningV33(unittest.TestCase):
+    def test_38_us_debt_does_not_double_count_short_term_debt(self):
+        """Combined debt tag must NEVER be summed on top of DebtCurrent (eliminates US debt double-counting)."""
+        mock_facts = {
+            "facts": {"us-gaap": {
+                "Assets": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 10000, "filed": "2024-05-01"}]}},
+                "DebtCurrent": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 500, "filed": "2024-05-01"}]}},
+                "DebtLongtermAndShorttermCombinedAmount": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 2500, "filed": "2024-05-01"}]}},
+            }}
+        }
+        us_comp = next(c for c in config.COMPANIES if c["ticker"] == "LMT")
+        df = pd.DataFrame(parse_sec_companyfacts(mock_facts, us_comp)).set_index("quarter")
+        # Must equal 2500 (NOT 500 + 2500 = 3000!)
+        self.assertAlmostEqual(df.loc["2024Q1", "total_debt_usd"], 2500.0)
+
+    def test_39_bist_skipped_quarter_never_leaks_cumulative_ytd(self):
+        """If Q2 is missing, Q3 must become NaN rather than leaking a 6-month (YTD_Q3 - YTD_Q1) flow as Q3."""
+        mock_bist = pd.DataFrame({
+            "FINANCIAL_ITEM_NAME_TR": ["Satış Gelirleri", "TOPLAM VARLIKLAR", "Özkaynaklar"],
+            "2024/03": [100, 500, 250],
+            # 2024/06 intentionally skipped!
+            "2024/09": [350, 520, 270],
+            "2024/12": [500, 540, 285],
+        })
+        recs = parse_bist_financial_table(mock_bist, config.COMPANIES[0], "USD", {})
+        df = pd.DataFrame(recs).set_index("quarter")
+        self.assertAlmostEqual(df.loc["2024Q1", "revenue_usd"], 100.0)
+        self.assertTrue(pd.isna(df.loc["2024Q3", "revenue_usd"]))
+        # Q4 has consecutive Q3 present (350 -> 500), so Q4 = 150 is exact!
+        self.assertAlmostEqual(df.loc["2024Q4", "revenue_usd"], 150.0)
+
+    def test_40_sec_q4_derivation_enforces_same_tag_integrity(self):
+        """Q4 = FY - (Q1+Q2+Q3) must NOT subtract Q1-Q3 from an FY reported under a different XBRL tag."""
+        mock_facts = {
+            "facts": {"us-gaap": {
+                "RevenueFromContractWithCustomerExcludingAssessedTax": {"units": {"USD": [
+                    {"form": "10-Q", "start": "2024-01-01", "end": "2024-03-31", "val": 1000, "filed": "2024-05-01"},
+                    {"form": "10-Q", "start": "2024-04-01", "end": "2024-06-30", "val": 1100, "filed": "2024-08-01"},
+                    {"form": "10-Q", "start": "2024-07-01", "end": "2024-09-30", "val": 1200, "filed": "2024-11-01"},
+                ]}},
+                "Revenues": {"units": {"USD": [
+                    {"form": "10-K", "start": "2024-01-01", "end": "2024-12-31", "val": 9999, "filed": "2025-02-15"},
+                ]}},
+                "Assets": {"units": {"USD": [{"form": "10-Q", "end": "2024-03-31", "val": 9000, "filed": "2024-05-01"}]}},
+            }}
+        }
+        us_comp = next(c for c in config.COMPANIES if c["ticker"] == "LMT")
+        df = pd.DataFrame(parse_sec_companyfacts(mock_facts, us_comp)).set_index("quarter")
+        self.assertNotIn("2024Q4", df.index)
+
+    def test_41_nlp_word_boundary_prevents_false_positives_and_matches_plurals(self):
+        """NLP regex must reject 'forward'/'software'/'warning' while matching plurals like 'sanctions'/'tariffs'/'stress tests'."""
+        from src.fetch_financials import _score_risk_text
+        benign_text = (" ".join(["forward", "software", "warranty", "warehouse", "toward", "award", "warning", "company"]) + " ") * 40
+        geo_s, gov_s = _score_risk_text(benign_text)
+        self.assertAlmostEqual(geo_s, 0.0)
+        self.assertAlmostEqual(gov_s, 0.0)
+        plural_text = (" ".join(["geopolitical", "sanctions", "tariffs", "embargoes", "stress tests", "contingency plans", "company", "report"]) + " ") * 35
+        pg_s, pgov_s = _score_risk_text(plural_text)
+        self.assertGreater(pg_s, 0.0)
+        self.assertGreater(pgov_s, 0.0)
+        missing_geo, missing_gov = _score_risk_text("too short")
+        self.assertTrue(np.isnan(missing_geo) and np.isnan(missing_gov))
+
+    def test_42_ccc_missing_core_wc_and_imputation_flags_and_avg_ic_roic(self):
+        """Missing receivables must yield NaN CCC; missing D&A/RE must set explicit flags; avg-IC ROIC must compute cleanly."""
+        rows = []
+        for idx, q in enumerate(["2023Q1", "2023Q2", "2023Q3", "2023Q4", "2024Q1", "2024Q2", "2024Q3", "2024Q4"]):
+            rows.append({
+                "ticker": "AUD", "name": "Audit Co", "market": "US", "sector": "Defense", "quarter": q,
+                "revenue_usd": 1000.0, "gross_profit_usd": 400.0, "operating_income_usd": 120.0,
+                "depreciation_usd": np.nan, "net_income_usd": 80.0,
+                "cash_usd": 200.0, "receivables_usd": np.nan, "inventories_usd": 50.0, "payables_usd": 100.0,
+                "current_assets_usd": 500.0, "current_liabilities_usd": 250.0,
+                "total_assets_usd": 2000.0, "total_liabilities_usd": 1000.0,
+                "total_debt_usd": 400.0, "equity_usd": 1000.0 + idx * 50.0, "retained_earnings_usd": np.nan,
+                "export_share_est": 0.5, "resilience_gov_score": 1.0,
+            })
+        out = compute_resilience_metrics(pd.DataFrame(rows), save=False)
+        self.assertTrue(out["ccc_days"].isna().all())
+        self.assertTrue((out["da_imputed_flag"] == 1).all())
+        self.assertTrue((out["re_imputed_flag"] == 1).all())
+        self.assertTrue(pd.notna(out.loc[7, "roic_avg_ic"]))
+
+    def test_43_provenance_sha256_manifest_builder(self):
+        """Data provenance manifest must compute valid 64-char SHA-256 digests without mutating disk when save=False."""
+        from src.provenance import build_data_manifest
+        m = build_data_manifest(save=False)
+        self.assertEqual(m["project_version"], "v3.3")
+        self.assertIn("generated_utc", m)
+        for art in m["artifacts"][:5]:
+            self.assertEqual(len(art["sha256"]), 64)
+
+
+    def test_44_event_study_module_has_self_contained_portfolio_robustness(self):
+        """src/event_study.py must compute n=6 portfolio clustering independently of app/."""
+        from src.event_study import compute_event_portfolio_robustness
+        mock_firm = pd.DataFrame([
+            {"event_id": f"EV{e}", "sector": "Aviation", "market": "US", "car_m5_m1": -1.0, "car_m1_p5": -8.0 - e * 0.5, "car_0_p20": -6.0}
+            for e in range(6)
+        ])
+        out = compute_event_portfolio_robustness(mock_firm)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(int(out.iloc[0]["n_events"]), 6)
+        self.assertLess(float(out.iloc[0]["port_p_m1_p5"]), 0.01)
 
 
 if __name__ == "__main__":

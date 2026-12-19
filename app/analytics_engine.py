@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine v3.2 Final — Institutional Quantitative & Corporate Intelligence Engine
+GeoFin Resilience Engine v3.3 Final — Institutional Quantitative & Corporate Intelligence Engine
 """
 
 from __future__ import annotations
@@ -39,11 +39,11 @@ MODEL_LEVERAGE_CAP = 5.0
 SIG_ALPHA = 0.10
 
 SECTOR_OPS_CALIBRATION: dict[str, dict[str, float]] = {
-    "All":         {"freight_to_ebitda_per_10pct": -0.18, "demand_to_ebitda_per_10pct": 1.25, "floating_debt_share": 0.40, "nwc_cogs_factor": 0.50},
-    "Defense":     {"freight_to_ebitda_per_10pct": -0.08, "demand_to_ebitda_per_10pct": 0.90, "floating_debt_share": 0.30, "nwc_cogs_factor": 0.50},
-    "Aviation":    {"freight_to_ebitda_per_10pct": -0.10, "demand_to_ebitda_per_10pct": 1.80, "floating_debt_share": 0.45, "nwc_cogs_factor": 0.50},
-    "Energy":      {"freight_to_ebitda_per_10pct": -0.22, "demand_to_ebitda_per_10pct": 1.15, "floating_debt_share": 0.35, "nwc_cogs_factor": 0.50},
-    "Industrials": {"freight_to_ebitda_per_10pct": -0.30, "demand_to_ebitda_per_10pct": 1.50, "floating_debt_share": 0.45, "nwc_cogs_factor": 0.50},
+    "All":         {"oil_to_ebitda_per_10pct": -0.12, "freight_to_ebitda_per_10pct": -0.18, "demand_to_ebitda_per_10pct": 1.25, "floating_debt_share": 0.40, "nwc_cogs_factor": 0.50},
+    "Defense":     {"oil_to_ebitda_per_10pct": -0.04, "freight_to_ebitda_per_10pct": -0.08, "demand_to_ebitda_per_10pct": 0.90, "floating_debt_share": 0.30, "nwc_cogs_factor": 0.50},
+    "Aviation":    {"oil_to_ebitda_per_10pct": -0.35, "freight_to_ebitda_per_10pct": -0.10, "demand_to_ebitda_per_10pct": 1.80, "floating_debt_share": 0.45, "nwc_cogs_factor": 0.50},
+    "Energy":      {"oil_to_ebitda_per_10pct":  0.25, "freight_to_ebitda_per_10pct": -0.22, "demand_to_ebitda_per_10pct": 1.15, "floating_debt_share": 0.35, "nwc_cogs_factor": 0.50},
+    "Industrials": {"oil_to_ebitda_per_10pct": -0.15, "freight_to_ebitda_per_10pct": -0.30, "demand_to_ebitda_per_10pct": 1.50, "floating_debt_share": 0.45, "nwc_cogs_factor": 0.50},
 }
 
 SECTOR_HEALTH_NORMS: dict[str, dict[str, float]] = {
@@ -534,14 +534,26 @@ def run_scenario_simulation(
         eff_oil_ebitda = float(active_m["brent_chg_10"]) * oil_10
         eff_lev_ebitda = float(active_m["gpr_x_lev"]) * dgpr * model_lev
         eff_cash_ebitda = float(active_m["gpr_x_cash"]) * dgpr * cash_ratio
-        eff_fx_ebitda = _sig_coef(m3, p_m3, "gpr_x_export", strict_sig_filter) * dgpr * (export_share - 0.50)
+        eff_fx_ebitda = 0.0
+    elif strict_sig_filter:
+        # Strict Econometric Discipline: Pooled M3 balance-sheet interactions are insignificant (p > 0.30)
+        # and pooled GPRT (+1.83**) reflects Defense/Energy sample composition rather than a generic firm gain.
+        # Therefore Layer 1 acts strictly via Two-Way FE Model 4 (ROIC), while generic EBITDA stress is driven
+        # cleanly and monotonically by Layer 2 operational channels (energy, freight, export demand, FX).
+        eff_threat = 0.0
+        eff_act = 0.0
+        eff_oil_ebitda = 0.0
+        eff_lev_ebitda = 0.0
+        eff_cash_ebitda = 0.0
+        eff_fx_ebitda = 0.0
     else:
-        eff_threat = _sig_coef(m3, p_m3, "gprt_z", strict_sig_filter) * dgprt
-        eff_act = _sig_coef(m3, p_m3, "gpra_z", strict_sig_filter) * dgpra
-        eff_oil_ebitda = _sig_coef(m3, p_m3, "brent_chg_10", strict_sig_filter) * oil_10
-        eff_lev_ebitda = _sig_coef(m3, p_m3, "gpr_x_lev", strict_sig_filter) * dgpr * (model_lev - 1.5)
-        eff_cash_ebitda = _sig_coef(m3, p_m3, "gpr_x_cash", strict_sig_filter) * dgpr * (cash_ratio - 0.40)
-        eff_fx_ebitda = _sig_coef(m3, p_m3, "gpr_x_export", strict_sig_filter) * dgpr * (export_share - 0.50)
+        # Unrestricted raw M3 point estimates (un-centered export_share to match exact regression specification)
+        eff_threat = float(m3.get("gprt_z", 0.0)) * dgprt
+        eff_act = float(m3.get("gpra_z", 0.0)) * dgpra
+        eff_oil_ebitda = float(m3.get("brent_chg_10", 0.0)) * oil_10
+        eff_lev_ebitda = float(m3.get("gpr_x_lev", 0.0)) * dgpr * model_lev
+        eff_cash_ebitda = float(m3.get("gpr_x_cash", 0.0)) * dgpr * cash_ratio
+        eff_fx_ebitda = float(m3.get("gpr_x_export", 0.0)) * dgpr * export_share
 
     empirical_ebitda_delta = eff_threat + eff_act + eff_oil_ebitda + eff_lev_ebitda + eff_cash_ebitda + eff_fx_ebitda
 
@@ -564,11 +576,12 @@ def run_scenario_simulation(
     if custom_ops_params:
         cal.update({k: float(v) for k, v in custom_ops_params.items() if k in cal and v is not None})
 
+    ops_oil_pp = ((oil_chg / 10.0) * cal["oil_to_ebitda_per_10pct"]) if (not using_sector and strict_sig_filter) else 0.0
     ops_freight_pp = (freight_chg / 10.0) * cal["freight_to_ebitda_per_10pct"]
     ops_demand_pp = (export_demand_chg / 10.0) * cal["demand_to_ebitda_per_10pct"] * max(0.35, export_share)
     fx_sensitivity_factor = 0.06 if market == "BIST" else 0.02
     ops_fx_pp = (usdtry_chg / 10.0) * (export_share - 0.50) * 10.0 * fx_sensitivity_factor
-    ops_ebitda_delta = ops_freight_pp + ops_demand_pp + ops_fx_pp
+    ops_ebitda_delta = ops_oil_pp + ops_freight_pp + ops_demand_pp + ops_fx_pp
 
     total_ebitda_delta = empirical_ebitda_delta + ops_ebitda_delta
     stressed_ebitda = base_ebitda + total_ebitda_delta
@@ -643,6 +656,7 @@ def run_scenario_simulation(
         "roic_gov": roic_gov,
         "roic_delta": roic_delta,
         "stressed_roic": stressed_roic,
+        "ops_oil_pp": ops_oil_pp,
         "ops_freight_pp": ops_freight_pp,
         "ops_demand_pp": ops_demand_pp,
         "ops_fx_pp": ops_fx_pp,
@@ -769,6 +783,7 @@ def compute_ebitda_oil_freight_sensitivity(
     export_share: float = 0.45,
     strict_sig_filter: bool = True,
     freight_sens: float | None = None,
+    oil_sens: float | None = None,
 ) -> tuple[list[int], list[int], np.ndarray]:
     sector_models = bundle.get("sector_models", {})
     using_sec = sector_choice in sector_models
@@ -786,12 +801,15 @@ def compute_ebitda_oil_freight_sensitivity(
             float(active_m["gpr_x_lev"]) * dgpr * min(net_debt_ebitda, MODEL_LEVERAGE_CAP)
             + float(active_m["gpr_x_cash"]) * dgpr * cash_ratio
         )
+    elif strict_sig_filter:
+        b_oil = float(oil_sens) if oil_sens is not None else float(cal["oil_to_ebitda_per_10pct"])
+        bs_base = 0.0
     else:
-        b_oil = _sig_coef(m3, p_m3, "brent_chg_10", strict_sig_filter)
+        b_oil = float(m3.get("brent_chg_10", 0.0))
         bs_base = (
-            _sig_coef(m3, p_m3, "gpr_x_lev", strict_sig_filter) * dgpr * (min(net_debt_ebitda, MODEL_LEVERAGE_CAP) - 1.5)
-            + _sig_coef(m3, p_m3, "gpr_x_cash", strict_sig_filter) * dgpr * (cash_ratio - 0.40)
-            + _sig_coef(m3, p_m3, "gpr_x_export", strict_sig_filter) * dgpr * (export_share - 0.50)
+            float(m3.get("gpr_x_lev", 0.0)) * dgpr * min(net_debt_ebitda, MODEL_LEVERAGE_CAP)
+            + float(m3.get("gpr_x_cash", 0.0)) * dgpr * cash_ratio
+            + float(m3.get("gpr_x_export", 0.0)) * dgpr * export_share
         )
 
     oils = [-10, 10, 30, 50, 80]
@@ -1029,11 +1047,11 @@ def generate_executive_summary(
         if reliability else "Custom profile runs on user-supplied balance-sheet inputs."
     )
     lim_txt = (
-        f"{rel_note} İki Yönlü FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Kaldıraç` DK p={dk_p.get('gpr_x_lev', 0.015):.3f} / Küçük Küme t p={fc_p.get('gpr_x_lev', 0.034):.3f}.{lofo_str} "
-        f"Hayatta kalma yanlılığı (16 büyük ölçekli firma) ve 3-çeyrek TTM örtüşmesi mevcuttur; senaryo duyarlılığıdır, yatırım tavsiyesi değildir."
+        f"{rel_note} İki Yönlü FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Kaldıraç` DK p={dk_p.get('gpr_x_lev', 0.016):.3f} / Küçük Küme t p={fc_p.get('gpr_x_lev', 0.026):.3f}.{lofo_str} "
+        f"Hayatta kalma yanlılığı, 3-çeyrek TTM örtüşmesi, statik ihracat payı tahmini ve %25 standart vergi varsayımı mevcuttur; yatırım tavsiyesi değildir."
         if is_tr else
-        f"{rel_note} Two-Way FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Leverage` DK p={dk_p.get('gpr_x_lev', 0.015):.3f} / Small-Cluster t p={fc_p.get('gpr_x_lev', 0.034):.3f}.{lofo_str} "
-        f"Survivorship bias (16 surviving large-caps) and 3-quarter TTM overlap apply; scenario sensitivity only, not investment advice."
+        f"{rel_note} Two-Way FE Model 4 (N={m4_meta.get('n_obs', '?')}): `GPR×Leverage` DK p={dk_p.get('gpr_x_lev', 0.016):.3f} / Small-Cluster t p={fc_p.get('gpr_x_lev', 0.026):.3f}.{lofo_str} "
+        f"Survivorship bias, 3-quarter TTM overlap, static export-share estimates, and a standardized 25% ROIC tax rate apply; scenario sensitivity only, not investment advice."
     )
 
     sections = {

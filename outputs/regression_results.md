@@ -1,4 +1,4 @@
-# Panel Fixed Effects Econometric Results (v3.2 Final — IAS-21 TMS 29, Clean IC, N/M Guard, <= 2026Q3)
+# Panel Fixed Effects Econometric Results (v3.3 Audit-Hardened — IAS-21 TMS 29, Clean IC, N/M Guard, <= 2026Q3)
 
 *Estimation: Firm FE & Two-Way (Firm + Quarter) FE | SE: Driscoll–Kraay (Bartlett, bw=floor(T^(1/3))) & Small-Cluster Firm-Clustered t(df=G-1)*
 *Empirical GPR Projection: `gpr_z = 0.6249*gprt_z + 0.4616*gpra_z` (R² = 0.9956)*
@@ -7,24 +7,24 @@
 
 | Variable | (1) Baseline EBITDA | (2) Threats vs Acts | (3) Balance Sheet (EBITDA) | (4a) ROIC (Firm FE) | (4b) ROIC (Two-Way FE) | (5) US 10-K Gov NLP |
 |---|---:|---:|---:|---:|---:|---:|
-| **Global GPR (Z-Score)** | +0.333 (0.487) | — | — | — | — | — |
-| **GPR Threats — GPRT (Z-Score)** | — | +1.591*** (0.421) | +1.828** (0.765) | +2.661** (1.344) | — | +0.459 (0.989) |
-| **GPR Acts — GPRA (Z-Score)** | — | -0.902 (0.594) | +0.268 (0.645) | +0.233 (1.453) | — | -1.191 (0.960) |
-| **Turkey GPR × BIST Firm** | — | -1.738** (0.741) | — | — | — | — |
+| **Global GPR (Z-Score)** | +0.327 (0.497) | — | — | — | — | — |
+| **GPR Threats — GPRT (Z-Score)** | — | +1.517*** (0.464) | +1.828** (0.765) | +2.661** (1.344) | — | +0.459 (0.989) |
+| **GPR Acts — GPRA (Z-Score)** | — | -0.887 (0.606) | +0.268 (0.645) | +0.233 (1.453) | — | -1.191 (0.960) |
+| **Turkey GPR × BIST Firm** | — | -1.498* (0.768) | — | — | — | — |
 | **Net Debt / EBITDA (t-1)** | — | — | -0.713*** (0.172) | -2.064*** (0.367) | -2.426*** (0.476) | -1.822*** (0.300) |
 | **Cash Ratio (t-1)** | — | — | -0.776 (3.134) | +12.575** (5.326) | +14.972** (6.337) | -7.478 (5.303) |
 | **GPR × Net Debt/EBITDA (t-1)** | — | — | -0.060 (0.281) | -0.566 (0.382) | -0.874** (0.361) | — |
 | **GPR × Cash Ratio (t-1)** | — | — | -1.646 (1.658) | -0.367 (3.576) | -2.324 (4.339) | — |
 | **GPR × FX/Export Revenue Share** | — | — | -3.852*** (1.426) | — | — | — |
 | **GPR × 10-K Risk-Governance NLP (US)** | — | — | — | — | — | +0.150 (0.323) |
-| **Brent Oil QoQ Surge (+10%)** | +0.139 (0.203) | -0.065 (0.201) | +0.513 (0.378) | -0.392 (0.763) | — | +0.211 (0.441) |
-| **VIX Volatility (Z-Score)** | -1.406** (0.548) | -1.843*** (0.617) | — | — | — | — |
-| **TMS 29 Control (TRY-Func. BIST)** | -8.521*** (1.507) | -8.152*** (1.661) | -3.034** (1.353) | -35.188*** (7.988) | -29.901*** (6.952) | — |
+| **Brent Oil QoQ Surge (+10%)** | +0.129 (0.209) | -0.052 (0.200) | +0.513 (0.378) | -0.392 (0.763) | — | +0.211 (0.441) |
+| **VIX Volatility (Z-Score)** | -1.379** (0.559) | -1.812*** (0.634) | — | — | — | — |
+| **TMS 29 Control (TRY-Func. BIST)** | -8.611*** (1.551) | -8.091*** (1.665) | -3.034** (1.353) | -35.188*** (7.988) | -29.901*** (6.952) | — |
 | **Firm Fixed Effects** | Yes | Yes | Yes | Yes | Yes | Yes |
 | **Quarter Fixed Effects** | No | No | No | No | Yes | No |
-| **Observations (Firm-Quarters)** | 678 | 678 | 565 | 560 | 560 | 231 |
+| **Observations (Firm-Quarters)** | 664 | 664 | 565 | 560 | 560 | 231 |
 | **Firms** | 16 | 16 | 16 | 16 | 16 | 8 |
-| **Within R²** | 0.063 | 0.087 | 0.056 | 0.159 | 0.135 | 0.244 |
+| **Within R²** | 0.065 | 0.083 | 0.056 | 0.159 | 0.135 | 0.244 |
 
 ## Covariance Sensitivity Check — M4 (Firm FE vs. Two-Way FE) & M5 (Experimental)
 
@@ -60,8 +60,9 @@
 |---|---:|---:|---:|---:|---:|
 | **Pure Stock Leverage (Net Debt/Cap, Two-Way FE)** | 602 (16) | -10.327 | 0.057 | 0.089 | 0.165 |
 | **Standalone Quarterly ROIC (Zero TTM Overlap, Two-Way FE)** | 560 (16) | -0.887 | 0.041 | 0.192 | 0.092 |
+| **Average Invested Capital ROIC (Two-Way FE)** | 559 (16) | -1.005 | 0.017 | 0.042 | 0.104 |
 | **4-Quarter Lagged Leverage (t-4, Zero Overlap, Two-Way FE)** | 518 (16) | -0.307 | 0.238 | 0.280 | 0.096 |
 | **Leave-One-Firm-Out (M4 Two-Way FE, 16 runs)** | Range [-1.047, -0.555] | All < 0: True | DK p<0.05: 13/16 (worst RTX=0.216) | Clust p<0.05: 11/16 | — |
 | **Leave-One-Firm-Out (M4 Firm FE, 16 runs)** | Range [-0.858, -0.368] | All < 0: True | DK p<0.05: 1/16 (worst RTX=0.383) | Clust p<0.05: 2/16 | — |
 
-*Methodological Limitations Disclosure: (1) Sample of 16 surviving large-cap BIST/US peers entails survivorship bias (estimated distress represents a lower bound); (2) 4Q TTM ROIC(t) and lag-1 Net Debt/EBITDA(t-1) share 3 overlapping quarters—hence pure stock leverage, standalone quarterly ROIC, and lag-4 diagnostics are reported side-by-side above; (3) Event study estimation windows [-250, -30] for 2023Q4 Middle East and 2024Q1 Red Sea shocks partially overlap, and firm-level CARs are cross-checked with event-date portfolio collapsing (n=6).*
+*Methodological Limitations Disclosure: (1) Sample of 16 surviving large-cap BIST/US peers entails survivorship bias (estimated distress represents a lower bound); (2) 4Q TTM ROIC(t) and lag-1 Net Debt/EBITDA(t-1) share 3 overlapping quarters—hence pure stock leverage, standalone quarterly ROIC, and lag-4 diagnostics are reported side-by-side above; (3) Event study estimation windows [-150, -30] for 2023Q4 Middle East and 2024Q1 Red Sea shocks partially overlap, and firm-level CARs are cross-checked with event-date portfolio collapsing (n=6).*
