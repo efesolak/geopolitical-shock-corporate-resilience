@@ -109,15 +109,14 @@ def run_app() -> None:
         """
         <style>
         div[data-testid="stMetric"] {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-left: 3.5px solid #1E3A8A;
+            background: rgba(148, 163, 184, 0.08);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-left: 3.5px solid #3B82F6;
             border-radius: 8px;
             padding: 10px 14px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
-        div[data-testid="stMetricLabel"] { font-size: 0.80rem !important; color: #475569 !important; }
-        div[data-testid="stMetricValue"] { font-size: 1.35rem !important; font-weight: 700 !important; color: #0F172A !important; }
+        div[data-testid="stMetricLabel"] { font-size: 0.82rem !important; opacity: 0.85; }
+        div[data-testid="stMetricValue"] { font-size: 1.35rem !important; font-weight: 700 !important; }
         .tier-pill {
             display: inline-block; padding: 3px 10px; border-radius: 999px;
             font-size: 0.78rem; font-weight: 700; letter-spacing: 0.4px; margin-right: 6px;
