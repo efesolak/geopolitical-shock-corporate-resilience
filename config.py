@@ -1,5 +1,5 @@
 """
-GeoFin Resilience Engine (v2.1) — Central Configuration
+GeoFin Resilience Engine (v2.2) — Central Configuration
 Geopolitical Shocks, Corporate Balance Sheet Resilience & C-Suite Strategy (2016–2026)
 """
 
@@ -21,7 +21,7 @@ END_YEAR = 2026
 # Override via environment variable: set SEC_USER_AGENT="YourName Research your@email.com"
 SEC_USER_AGENT = os.getenv(
     "SEC_USER_AGENT",
-    "GeoFinResilienceResearch/2.0 (academic-research@geofin-open-project.org)",
+    "GeoFinResilienceResearch/2.2 (academic-research@geofin-open-project.org)",
 )
 
 # Public Caldara & Iacoviello (2022, updated 2026) Geopolitical Risk Index dataset
@@ -129,6 +129,11 @@ RISK_LEXICON = {
 
 # TMS 29 (IAS 29) Hyperinflation Accounting Regime start for BIST financials (KGK mandate >= 31 Dec 2023)
 TMS29_START_PERIOD = "2023Q4"
+
+# Last fully completed macro & financial reporting quarter (excludes partial/provisional 2026Q4)
+MAX_COMPLETED_QUARTER = "2026Q3"
+# Snap 52/53-week fiscal quarter ends falling in first 7 days of Jan/Apr/Jul/Oct to prior calendar quarter
+FISCAL_CALENDAR_SNAP_DAYS = 7
 
 # Cross-country comparability conventions for corporate finance ratios:
 # Standardized 25% marginal corporate tax rate avoids quarterly deferred-tax & TMS 29 ETR distortions.

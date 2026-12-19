@@ -1,6 +1,6 @@
 @echo off
 echo ============================================================
-echo   GeoFin Resilience Engine v2.1 - Windows Launcher
+echo   GeoFin Resilience Engine v2.2 - Windows Launcher
 echo ============================================================
 echo.
 if not exist .venv (
